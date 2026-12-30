@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>How to make film positives for screen printing (without Photoshop) | Burnready</title>
+<link rel="canonical" href="https://loganboss9801.github.io/burnready/guide.html"><link rel="icon" href="icon.svg" type="image/svg+xml"><meta property="og:type" content="website"><meta property="og:title" content="How to make film positives for screen printing (without Photoshop) | Burnready"><meta property="og:description" content="A plain guide to film positives: picking inks, underbase, choke, trap, halftone lines and mesh, and printing film at the right size."><meta property="og:url" content="https://loganboss9801.github.io/burnready/guide.html"><meta property="og:image" content="https://loganboss9801.github.io/burnready/share.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="A plain guide to film positives: picking inks, underbase, choke, trap, halftone lines and mesh, and printing film at the right size.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
@@ -18,12 +19,15 @@ p{margin:0 0 1em;max-width:66ch;text-wrap:pretty}a{color:inherit;text-underline-
 .btn:hover{background:#ffc94f}.btn.line{background:none;box-shadow:inset 0 0 0 2px currentColor;color:inherit}.btn.line:hover{background:#ffffff1f}
 .btn.dark{background:var(--ink);color:#fff}.btn.dark:hover{background:#000}
 nav{display:flex;gap:8px 28px;align-items:center;padding:22px 0;flex-wrap:wrap}nav a{text-decoration:none;font-weight:600}nav a:hover{text-decoration:underline}nav .logo{font-weight:850;font-stretch:115%;font-size:1.25rem;letter-spacing:-.02em;margin-right:auto;display:flex;gap:9px;align-items:center}
-
 .top{background:var(--gold)}.top h1{font-size:clamp(2.3rem,5.4vw,4.6rem);max-width:17ch;padding:clamp(30px,5vw,70px) 0 clamp(44px,6vw,84px)}
 article{background:#fbfcfc;padding:clamp(48px,7vw,90px) 0}article .wrap{max-width:820px}article h2{font-size:clamp(1.6rem,3vw,2.2rem);margin:1.7em 0 .5em;line-height:1.08}article li{margin:.35em 0}
 table{border-collapse:collapse;width:100%;margin:1.2em 0;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid #17191b33}
-.end{background:var(--teal);padding:clamp(48px,7vw,90px) 0}.end p{margin:1em 0 1.4em;font-size:1.15rem}</style></head><body>
-<header class="top"><div class="wrap"><nav><a class="logo" href="index.html">Burnready</a><a class="keep" href="demo.html">Free demo</a></nav><h1>How to make film positives for screen printing</h1></div></header>
+.end{background:var(--teal);padding:clamp(48px,7vw,90px) 0}.end p{margin:1em 0 1.4em;font-size:1.15rem}
+.calc{background:#e9eeee;padding:26px clamp(18px,3vw,30px);border-radius:10px;margin:1.4em 0 2.4em}.calc label{display:block;font-weight:650;margin:0 0 6px}.calc .in{display:flex;flex-wrap:wrap;gap:18px 26px}.calc input{font:inherit;width:140px;padding:9px 11px;border:1px solid #17191b80;border-radius:6px;background:#fff;color:inherit;font-variant-numeric:tabular-nums}.calc output{display:block;margin-top:20px;font-size:1.25rem;font-weight:700;line-height:1.35}.calc output small{display:block;font-size:1rem;font-weight:400;margin-top:4px}
+.more{border-top:2px solid var(--ink);margin-top:3em;padding-top:1.2em}.more a{font-weight:650}
+
+</style></head><body>
+<header class="top"><div class="wrap"><nav><a class="logo" href="index.html">Burnready</a><a href="calculator.html">Mesh calculator</a><a href="separate-colors.html">Separations</a><a href="guide.html">Film guide</a><a class="keep" href="demo.html">Free demo</a></nav><h1>How to make film positives for screen printing</h1></div></header>
 <article><div class="wrap">
 <p>A film positive is a clear sheet with your design printed in solid black. You lay it on a coated screen and expose it. Light hardens the emulsion everywhere except under the black, and that part washes out to become your stencil. You need one film for each ink.</p>
 <h2>Start with big, clean artwork</h2><p>Work out the print width first. Multiply it by 300 to get the pixel width you want: an 11 inch print wants art about 3,300 pixels wide. Below roughly 150 pixels per inch, edges start to look rough. PNG beats JPG, because JPG leaves speckles around edges that turn into pinholes on a screen.</p>
@@ -31,9 +35,10 @@ table{border-collapse:collapse;width:100%;margin:1.2em 0;font-variant-numeric:ta
 <h2>Dark shirt? Print an underbase</h2><p>Most inks look dull straight on dark fabric. An underbase is a layer of white printed first and flashed, with the colors on top. It needs its own film.</p><p>Make the underbase slightly smaller than the colors, so white doesn't peek out around the edges. That is called a choke. One point (1/72 inch) is a sensible first try. Go up if your press moves around, and down if you have fine detail.</p>
 <h2>Add a little trap</h2><p>If two colors meet exactly, any small shift leaves a sliver of shirt between them. Trap extends the first ink slightly under the next one. Start around half to three quarters of a point and adjust it to suit your press.</p>
 <h2>Halftones, for shading</h2><p>Ink is either there or it isn't, so shading is made from dots of different sizes. Three settings matter:</p><ul><li><strong>Lines per inch (LPI):</strong> how fine the dots are. 45 is a workable middle for shirts.</li><li><strong>Angle:</strong> 22.5 degrees is widely recommended for shirts, because it helps avoid patterns between the dots and the mesh.</li><li><strong>Mesh:</strong> a common rule is four to five times the LPI.</li></ul>
-<table><thead><tr><th>LPI</th><th>Mesh, at 4 to 5 times</th></tr></thead><tbody><tr><td>35</td><td>140 to 175</td></tr><tr><td>45</td><td>180 to 225</td></tr><tr><td>55</td><td>220 to 275</td></tr></tbody></table><p>Treat these as starting points and pick the nearest mesh you can buy.</p>
+<table><thead><tr><th>LPI</th><th>Mesh, at 4 to 5 times</th></tr></thead><tbody><tr><td>35</td><td>140 to 175</td></tr><tr><td>45</td><td>180 to 225</td></tr><tr><td>55</td><td>220 to 275</td></tr></tbody></table><p>Treat these as starting points and pick the nearest mesh you can buy. The <a href="calculator.html">calculator</a> does the math for other values.</p>
 <h2>Print at 100%</h2><p>In the print window, turn off "fit to page" and "scale to fit". If films print at slightly different sizes, they will never line up. Measure one film with a ruler before you burn anything. Then hold it up to a light: if you can see light through the black, use a darker or heavier ink setting.</p>
 <h2>Check the stack before you burn</h2><p>Lay the films on top of each other on a light table or window and line up the registration marks. This is the cheapest moment to catch a mistake.</p>
+<p class="more">Next: <a href="separate-colors.html">how to separate colors without Photoshop</a> or <a href="calculator.html">the mesh and halftone calculator</a>.</p>
 </div></article>
 <section class="end"><div class="wrap"><h2>Or let Burnready do the setup</h2><p>It finds the inks, builds the underbase, choke, trap and halftones, and saves labeled films at print size. The demo is free and runs in your browser.</p><a class="btn dark" href="demo.html">Open the free demo</a></div></section>
 </body></html>

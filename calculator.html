@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Halftone LPI to mesh calculator for screen printing | Burnready</title>
+<link rel="canonical" href="https://loganboss9801.github.io/burnready/calculator.html"><link rel="icon" href="icon.svg" type="image/svg+xml"><meta property="og:type" content="website"><meta property="og:title" content="Halftone LPI to mesh calculator for screen printing | Burnready"><meta property="og:description" content="Free calculator: match halftone lines per inch to screen mesh, and check how many pixels your artwork needs at print size."><meta property="og:url" content="https://loganboss9801.github.io/burnready/calculator.html"><meta property="og:image" content="https://loganboss9801.github.io/burnready/share.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Free calculator: match halftone lines per inch to screen mesh, and check how many pixels your artwork needs at print size.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
+<style>:root{--shirt:#1c1d20;--ink:#17191b;--cream:#f3e6c8;--gold:#f6b52c;--teal:#2fa79b;--red:#e8451f;--film:#fbfcfc}
+*{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font:400 18px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--shirt)}
+::selection{background:var(--ink);color:var(--gold)}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+h1,h2{font-stretch:125%;font-weight:850;letter-spacing:-.03em;line-height:.98;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.7rem,6.3vw,5.8rem)}h2{font-size:clamp(2rem,4.3vw,3.7rem)}h3{font-size:1.2rem;font-weight:750;margin:0 0 .3em;line-height:1.25}
+p{margin:0 0 1em;max-width:66ch;text-wrap:pretty}a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:.08em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(20px,4vw,48px)}
+.band{padding:clamp(64px,9vw,128px) 0}
+.btn{display:inline-block;font-weight:750;font-size:1.06rem;text-decoration:none;padding:.85em 1.4em;border-radius:7px;background:var(--gold);color:var(--ink);transition:background .16s,color .16s}
+.btn:hover{background:#ffc94f}.btn.line{background:none;box-shadow:inset 0 0 0 2px currentColor;color:inherit}.btn.line:hover{background:#ffffff1f}
+.btn.dark{background:var(--ink);color:#fff}.btn.dark:hover{background:#000}
+nav{display:flex;gap:8px 28px;align-items:center;padding:22px 0;flex-wrap:wrap}nav a{text-decoration:none;font-weight:600}nav a:hover{text-decoration:underline}nav .logo{font-weight:850;font-stretch:115%;font-size:1.25rem;letter-spacing:-.02em;margin-right:auto;display:flex;gap:9px;align-items:center}
+.top{background:var(--gold)}.top h1{font-size:clamp(2.3rem,5.4vw,4.6rem);max-width:17ch;padding:clamp(30px,5vw,70px) 0 clamp(44px,6vw,84px)}
+article{background:#fbfcfc;padding:clamp(48px,7vw,90px) 0}article .wrap{max-width:820px}article h2{font-size:clamp(1.6rem,3vw,2.2rem);margin:1.7em 0 .5em;line-height:1.08}article li{margin:.35em 0}
+table{border-collapse:collapse;width:100%;margin:1.2em 0;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid #17191b33}
+.end{background:var(--teal);padding:clamp(48px,7vw,90px) 0}.end p{margin:1em 0 1.4em;font-size:1.15rem}
+.calc{background:#e9eeee;padding:26px clamp(18px,3vw,30px);border-radius:10px;margin:1.4em 0 2.4em}.calc label{display:block;font-weight:650;margin:0 0 6px}.calc .in{display:flex;flex-wrap:wrap;gap:18px 26px}.calc input{font:inherit;width:140px;padding:9px 11px;border:1px solid #17191b80;border-radius:6px;background:#fff;color:inherit;font-variant-numeric:tabular-nums}.calc output{display:block;margin-top:20px;font-size:1.25rem;font-weight:700;line-height:1.35}.calc output small{display:block;font-size:1rem;font-weight:400;margin-top:4px}
+.more{border-top:2px solid var(--ink);margin-top:3em;padding-top:1.2em}.more a{font-weight:650}
+</style></head><body>
+<header class="top"><div class="wrap"><nav><a class="logo" href="index.html">Burnready</a><a href="calculator.html">Mesh calculator</a><a href="separate-colors.html">Separations</a><a href="guide.html">Film guide</a><a class="keep" href="demo.html">Free demo</a></nav><h1>Halftone and mesh calculator</h1></div></header>
+<article><div class="wrap">
+
+<p>Two quick answers before you burn a screen: which mesh goes with your halftone, and whether your artwork is big enough.</p>
+<h2>Halftone lines to mesh</h2>
+<div class="calc"><div class="in"><div><label for="lpi">Lines per inch</label><input id="lpi" type="number" min="10" max="100" value="45"></div><div><label for="mesh">Or your mesh count</label><input id="mesh" type="number" min="40" max="500" placeholder="e.g. 230"></div></div><output id="o1" for="lpi mesh"></output></div>
+<p>The usual rule is a mesh count four to five times the line count. Five times holds small dots better. Four times gets finer detail from the same screen, with more risk of losing the smallest dots. Mesh here is threads per inch, the US way of counting.</p>
+<h2>Is my artwork big enough?</h2>
+<div class="calc"><div class="in"><div><label for="px">Artwork width, pixels</label><input id="px" type="number" min="1" value="2400"></div><div><label for="wi">Print width, inches</label><input id="wi" type="number" min="0.5" step="0.25" value="11"></div></div><output id="o2" for="px wi"></output></div>
+<p>Aim for 300 pixels per inch at the size you'll print. Under about 150, edges start to look rough on film. Enlarging a small file in an editor adds pixels, but it doesn't add detail.</p>
+<h2>What angle should I use?</h2><p>22.5 degrees is widely recommended for shirts. It helps keep the rows of dots from lining up with the threads, which is what causes moiré, those wavy patterns across a print. If you still see moiré, change the angle a few degrees or move to a different mesh and test again.</p>
+<p class="more">Next: <a href="guide.html">how to make film positives</a> or <a href="separate-colors.html">how to separate colors without Photoshop</a>.</p>
+</div></article>
+<section class="end"><div class="wrap"><h2>Skip the math</h2><p>Burnready makes the halftones, checks your artwork size and saves films at print size. The demo is free and runs in your browser.</p><a class="btn dark" href="demo.html">Open the free demo</a></div></section>
+<script>
+const $=i=>document.getElementById(i),n=i=>parseFloat($(i).value);
+const show=(o,big,small)=>{o.textContent=big;if(small){const s=document.createElement('small');s.textContent=small;o.append(s)}};
+function a(src){const L=n('lpi'),M=n('mesh');if(src==='mesh'){if(M>0)show($('o1'),`${M} mesh suits about ${Math.floor(M/5)} to ${Math.floor(M/4)} lines per inch.`,`Start at ${Math.floor(M/5)}.`);else show($('o1'),'Type a mesh count.')}else if(L>0)show($('o1'),`${L} lines per inch suits about ${Math.round(L*4)} to ${Math.round(L*5)} mesh.`,'Pick the nearest mesh you can buy.');else show($('o1'),'Type a line count.')}
+function b(){const p=n('px'),w=n('wi');if(!(p>0&&w>0)){show($('o2'),'Type a pixel width and a print width.');return}const d=Math.round(p/w);show($('o2'),`${d} pixels per inch. ${d>=300?'Plenty.':d>=150?'Usable, but bigger is better.':'Too small for clean edges.'}`,`This file prints cleanly up to about ${(p/300).toFixed(1)} inches wide at 300, or ${(p/150).toFixed(1)} inches at 150.`)}
+$('lpi').oninput=()=>{$('mesh').value='';a()};$('mesh').oninput=()=>{$('lpi').value='';a('mesh')};$('px').oninput=$('wi').oninput=b;a();b();
+</script></body></html>
