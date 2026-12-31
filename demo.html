@@ -190,19 +190,25 @@ function burnreadyEngine() {
   function suggestInks(img, clear, want, bg) {
     const { data, width: w, height: h } = img, bins = new Map();
     const step = Math.max(1, Math.floor(Math.sqrt(w * h / 700000)));
-    let all = 0, flat = 0;
+    let all = 0, flat = 0, grain = 0;
     for (let y = 1; y < h - 1; y += step) for (let x = 1; x < w - 1; x += step) {
       const i = y * w + x; if (clear && clear[i]) continue;
       const p = i * 4; let m = 0;
       for (const q of [p - 4, p + 4, p - w * 4, p + w * 4]) m = Math.max(m, Math.abs(data[p]-data[q]), Math.abs(data[p+1]-data[q+1]), Math.abs(data[p+2]-data[q+2]));
       const k = (data[p] >> 3) << 10 | (data[p+1] >> 3) << 5 | data[p+2] >> 3;
-      let c = bins.get(k); if (!c) bins.set(k, c = [0,0,0,0,0]);
-      c[0]++; c[1]+=data[p]; c[2]+=data[p+1]; c[3]+=data[p+2]; all++; if (m <= 20) { c[4]++; flat++; }
+      let c = bins.get(k); if (!c) bins.set(k, c = [0,0,0,0,0,0]);
+      c[0]++; c[1]+=data[p]; c[2]+=data[p+1]; c[3]+=data[p+2]; all++; if (m <= 20) { c[4]++; flat++; if (m) grain++; }
+      // Slope: the colour is partway from one neighbour to the opposite one, so it is a soft edge. Real inks are plateaus or crests.
+      else if (x > 1 && y > 1 && x < w - 2 && y < h - 2) for (const g of [4, 4*w, 4*w + 4, 4*w - 4]) {
+        let dot = 0, A = 0, B = 0; for (let v = 0; v < 3; v++) { const a = data[p-2*g+v] - data[p+v], b = data[p+2*g+v] - data[p+v]; dot += a*b; A += a*a; B += b*b; }
+        if (A > 1600 && B > 1600 && dot < -0.5 * Math.sqrt(A * B)) { c[5]++; break; }
+      }
     }
     if (!all) return [];
-    const every = [...bins.values()].map(c => { const rgb = [1,2,3].map(j => Math.round(c[j] / c[0])); return { all: c[0], flat: c[4], n: 0, rgb, lab: lab(...rgb) }; });
-    const total = flat < 200 ? all : flat;
-    for (const p of every) p.n = flat < 200 ? p.all : p.flat;
+    const every = [...bins.values()].map(c => { const rgb = [1,2,3].map(j => Math.round(c[j] / c[0])); return { all: c[0], flat: c[4], slope: c[5], n: 0, rgb, lab: lab(...rgb) }; });
+    
+    for (const p of every) p.n = flat < 200 ? p.all - p.slope : p.flat;
+    let total = 0; for (const p of every) total += p.n; if (!total) return [every[0].rgb];
     const pts = every.filter(p => p.n).sort((a, b) => b.n - a.n).slice(0, 4000);
     const run = k => {
       const cen = [pts[0].lab.slice()];
@@ -240,49 +246,49 @@ function burnreadyEngine() {
     else {
       let r; for (let k = 1; k <= 6; k++) { r = run(k); if (r.fit > 0.985) break; }
       inks = tidy(r.out);
-      const ends = skip => inks.filter(o => o !== skip).map(o => o.rgb).concat(bg ? [bg] : []);
-      const blend = (c, list, tol) => { for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) if (offLine(c, list[i], list[j]) < tol) return true; return false; };
-      // Soft edges and JPEG smudges are not inks: they sit between two other colours and rarely form a flat patch.
+      const soft = c => { let A = 0, S = 0; for (const p of every) if (dE(p.lab, c) < 12) { A += p.all; S += p.slope; } return S > A * 0.22; };
+      // JPEG smears colour around edges. The smear is a thin fringe, close to a bigger ink, that never forms a solid patch.
+      const jpeg = grain > flat * 0.05;
+      const body = c => {
+        const on = i => dE(lab(data[i*4], data[i*4+1], data[i*4+2]), c) < 14; let n = 0, core = 0;
+        for (let y = 1; y < h - 1; y += step) for (let x = 1; x < w - 1; x += step) {
+          const i = y * w + x; if ((clear && clear[i]) || !on(i)) continue; n++;
+          if ([i-1,i+1,i-w,i+w,i-w-1,i-w+1,i+w-1,i+w+1].every(on)) core++;
+        }
+        return { n, core: n ? core / n : 0 };
+      };
+      const fringe = () => {
+        for (const o of inks) o.body = o.body || body(o.lab);
+        for (const o of inks.slice().sort((a, b) => a.body.n - b.body.n)) {
+          if (inks.length < 2 || o.body.core > 0.13) continue;
+          if (o.body.n < all * 0.002 || inks.some(q => q !== o && q.body.n > o.body.n * 1.5 && dE(q.lab, o.lab) < 36)) inks = inks.filter(q => q !== o);
+        }
+      };
       const prune = () => {
         for (const o of inks) { o.weight = 0; o.flat = 0; }
         for (const p of every) { let b = null, bd = 1e9; for (const o of inks) { const e = dE(p.lab, o.lab); if (e < bd) { bd = e; b = o; } } if (b) { b.weight += p.all; b.flat += p.flat; } }
         inks = tidy(inks);
-        for (const o of inks.slice().sort((a, b) => a.weight - b.weight)) if (inks.length > 1 && o.flat < o.weight * 0.6 && blend(o.rgb, ends(o), o.flat < o.weight * 0.3 ? 30 : 20)) inks = inks.filter(q => q !== o);
+        for (const o of inks.slice().sort((a, b) => a.weight - b.weight)) if (inks.length > 1 && soft(o.lab)) inks = inks.filter(q => q !== o);
+        if (jpeg) fringe();
       };
       prune(); base = inks.slice();
       // Then look for real colours that got left out: small accents, thin borders, a seventh or eighth ink.
-      const need = Math.max(24 / (step * step), all * 0.0006);
-      const tried = [];
-      while (inks.length < 10 && tried.length < 24) {
-        const left = every.filter(p => p.all > 0 && inks.every(o => dE(o.lab, p.lab) > 24) && (!bg || dE(lab(...bg), p.lab) > 24) && tried.every(t => dE(t, p.lab) > 8));
-        let best = null, bw = 0;
-        for (const p of left.sort((a, b) => b.all - a.all).slice(0, 300)) { let s = 0; for (const q of left) if (dE(p.lab, q.lab) < 14) s += q.all; if (s > bw) { bw = s; best = p; } }
-        if (!best || bw < need) break;
-        tried.push(best.lab);
-        let F = 0, A = 0; for (const q of left) if (dE(best.lab, q.lab) < 14) { F += q.flat; A += q.all; }
-        const thin = F < A * 0.5; if (thin && blend(best.rgb, ends(), 20)) continue;
-        for (const q of left) if (dE(tried[tried.length - 1], q.lab) < 14 && q.flat + q.all > best.flat + best.all) best = q;
-        let pick = best;
-        if (thin && bg) { // thin shapes: their true colour is the one furthest from the background
+      const need = Math.max(24 / (step * step), all * 0.0006), tried = [];
+      while (inks.length < 10 && tried.length < 40) {
+        const left = every.filter(p => p.all > p.slope && inks.every(o => dE(o.lab, p.lab) > 24) && (!bg || dE(lab(...bg), p.lab) > 14) && tried.every(t => dE(t, p.lab) > 8));
+        let seed = null, bw = 0;
+        for (const p of left.sort((a, b) => b.all - b.slope - a.all + a.slope).slice(0, 300)) { let g = 0; for (const q of left) if (dE(p.lab, q.lab) < 14) g += q.all - q.slope; if (g > bw) { bw = g; seed = p; } }
+        if (!seed || bw < need) break;
+        tried.push(seed.lab); if (soft(seed.lab)) continue;
+        const group = left.filter(q => dE(seed.lab, q.lab) < 14); let pick = seed, F = 0, A = 0;
+        for (const q of group) { F += q.flat; A += q.all; if (q.flat + q.all > pick.flat + pick.all) pick = q; }
+        if (F < A * 0.5 && bg) { // thin shapes: their true colour is the one furthest from the background
           const far = p => Math.hypot(p.rgb[0]-bg[0], p.rgb[1]-bg[1], p.rgb[2]-bg[2]);
-          let seen = 0; for (const p of left.filter(p => p === best || offLine(best.rgb, bg, p.rgb) < 16).sort((a, b) => far(b) - far(a))) { seen += p.all; if (seen >= bw * 0.1) { pick = p; break; } }
+          let seen = 0; for (const p of left.filter(p => p === seed || offLine(seed.rgb, bg, p.rgb) < 16).sort((a, b) => far(b) - far(a))) { seen += p.all; if (seen >= bw * 0.1) { pick = p; break; } }
         }
-        // It has to form little patches, not a one-pixel fringe along an edge.
-        const c = pick.rgb, rivals = ends(), like = i => { const p = i * 4, d = (q) => (data[p]-q[0])**2 + (data[p+1]-q[1])**2 + (data[p+2]-q[2])**2, m = d(c); return m < 60*60 && rivals.every(q => m < d(q)); };
-        let solidPx = 0, between = 0;
-        const near = new Set(), who = i => { const p = i * 4; for (let j = 0; j < rivals.length; j++) { const q = rivals[j]; if ((data[p]-q[0])**2 + (data[p+1]-q[1])**2 + (data[p+2]-q[2])**2 < 45*45) return j; } return -1; };
-        for (let y = 1; y < h - 1; y += step) for (let x = 1; x < w - 1; x += step) { const i = y * w + x; if ((clear && clear[i]) || !like(i)) continue; let m = 0; for (const j of [i-1,i+1,i-w,i+w,i-w-1,i-w+1,i+w-1,i+w+1]) if (like(j)) m++; if (m < 4) continue; solidPx++;
-          near.clear(); if (x > 2 && y > 2 && x < w - 3 && y < h - 3) for (const j of [i-3,i+3,i-3*w,i+3*w,i-2*w-2,i-2*w+2,i+2*w-2,i+2*w+2]) { const v = who(j); if (v >= 0) near.add(v); } if (near.size > 1) between++; }
-        if (solidPx < need * 0.6 || (between > solidPx * 0.5 && blend(pick.rgb, rivals, 60))) continue;
         inks.push({ rgb: pick.rgb, lab: pick.lab, weight: bw });
       }
       prune();
-    }
-    // Thin lines rarely reach their full colour. If an ink was read from their soft edges, use the strongest version of it.
-    if (!want && bg) for (const o of inks) {
-      if (o.flat >= o.weight * 0.3) continue;
-      const far = p => Math.hypot(p.rgb[0]-bg[0], p.rgb[1]-bg[1], p.rgb[2]-bg[2]), mine = every.filter(p => far(p) > far(o) && offLine(o.rgb, bg, p.rgb) < 16 && inks.every(q => q === o || dE(q.lab, p.lab) > 16)).sort((a, b) => far(b) - far(a));
-      let sum = 0; for (const p of mine) { sum += p.all; if (sum >= o.weight * 0.05) { o.rgb = p.rgb; o.lab = p.lab; break; } }
     }
     let off = 0, seen = 0; for (const p of every) { seen += p.flat; if (inks.every(o => dE(o.lab, p.lab) > 7)) off += p.flat; }
     const shade = seen > all * 0.3 ? off / seen : 0;
@@ -298,12 +304,18 @@ function burnreadyEngine() {
     const { data, width: w, height: h } = img, n = w * h, inks = opt.inks, K = inks.length;
     // Enclosed background (the hole in an A) is shirt, unless one of the inks really is that colour (the white of an eye).
     const inside = back.kind === 'solid' && (opt.removeInside || !inks.some(i => dE(lab(...i.rgb), lab(...back.bg)) < 10));
-    const pick = b => opt.removeBg === false && b.kind === 'solid' ? new Uint8Array(b.clear.length) : inside && b.everywhere ? b.everywhere : opt.mode === 'shaded' && b.faint || b.clear;
-    const clear = pick(back);
+    const pick = (b, im) => opt.removeBg === false && b.kind === 'solid' ? new Uint8Array(b.clear.length) : inside && b.everywhere ? enclosed(b, im) : opt.mode === 'shaded' && b.faint || b.clear;
+    const clear = pick(back, img);
+    function enclosed(b, im) {
+      const close = inks.map(i => i.rgb).filter(c => dE(lab(...c), lab(...b.bg)) < 45); if (!close.length) return b.everywhere;
+      const out = b.everywhere.slice(), d = im.data, far = (p, q) => (d[p]-q[0])**2 + (d[p+1]-q[1])**2 + (d[p+2]-q[2])**2;
+      for (let i = 0; i < out.length; i++) if (out[i] && !b.clear[i]) { const m = far(i * 4, b.bg); for (const c of close) if (far(i * 4, c) < m) { out[i] = 0; break; } }
+      return out;
+    }
     const useBg = back.kind === 'solid' && opt.removeBg !== false;
     if (opt.mode === 'shaded') return shaded(data, w, h, n, inks, K, clear, useBg, opt.shirtRgb);
     const bg = useBg ? back.bg : null; let guide = null;
-    if (small && K && small.back.kind === back.kind) { const q = small.img; guide = { data: q.data, w: q.width, h: q.height, label: solid(q.data, q.width, q.height, q.width * q.height, inks, K, pick(small.back), bg, 0, null, true).label }; }
+    if (small && K && small.back.kind === back.kind) { const q = small.img; guide = { data: q.data, w: q.width, h: q.height, label: solid(q.data, q.width, q.height, q.width * q.height, inks, K, pick(small.back, q), bg, 0, null, true).label }; }
     return solid(data, w, h, n, inks, K, clear, bg, opt.speck || 0, guide);
   }
 
@@ -347,10 +359,60 @@ function burnreadyEngine() {
       out[i] = pick;
     }
     }
+    if (bg && !guide && grainy(data, w, h)) { settle(out, w, h, BG, labs); if (raw) { slivers(out, data, w, h, cols); despeckle(out, w, h, 4); } }
     if (raw) return { label: out };
     if (speck > 1) despeckle(out, w, h, speck);
     for (let i = 0; i < n; i++) { const l = out[i]; if (l === BG || (l < K && inks[l].shirt)) out[i] = SHIRT; }
     return { w, h, K, mode: 'solid', label: out };
+  }
+
+  // JPEG noise: areas that should be flat, but aren't.
+  function grainy(data, w, h) {
+    const step = Math.max(1, Math.floor(Math.sqrt(w * h / 200000))); let flat = 0, grain = 0;
+    for (let y = 1; y < h - 1; y += step) for (let x = 1; x < w - 1; x += step) {
+      const p = (y * w + x) * 4; let m = 0; for (const q of [p + 4, p + w * 4]) m = Math.max(m, Math.abs(data[p]-data[q]), Math.abs(data[p+1]-data[q+1]), Math.abs(data[p+2]-data[q+2]));
+      if (m <= 20) { flat++; if (m) grain++; }
+    }
+    return grain > flat * 0.05;
+  }
+
+  // Cream ink on a white background: noise flips pixels between the two. A sliver of one that touches a bigger patch of the other joins it.
+  function settle(out, w, h, BG, labs) {
+    const n = w * h;
+    for (let j = 0; j < BG; j++) {
+      if (dE(labs[j], labs[BG]) > 25) continue;
+      const id = new Int32Array(n).fill(-1), st = new Int32Array(n), size = [], core = [], big = [], from = [];
+      for (let s = 0; s < n; s++) {
+        const l = out[s]; if (id[s] >= 0 || (l !== j && l !== BG)) continue;
+        const k = size.length; let a = 0, b = 0, c = 0; st[b++] = s; id[s] = k;
+        while (a < b) {
+          const i = st[a++], x = i % w, y = i / w | 0; let same = 0;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (x+dx >= 0 && x+dx < w && y+dy >= 0 && y+dy < h && out[i + dy*w + dx] === l) same++;
+          if (same === 9) c++;
+          for (const q of [x ? i-1 : -1, x < w-1 ? i+1 : -1, i-w, i+w]) if (q >= 0 && q < n && id[q] < 0 && out[q] === l) { id[q] = k; st[b++] = q; }
+        }
+        size.push(b); core.push(c); big.push(0); from.push(l);
+      }
+      const meet = (p, q) => { const a = id[p], b = id[q]; if (a < 0 || b < 0 || a === b) return; big[a] = Math.max(big[a], size[b]); big[b] = Math.max(big[b], size[a]); };
+      for (let i = 0; i < n; i++) { if (i % w < w - 1) meet(i, i + 1); if (i < n - w) meet(i, i + w); }
+      for (let i = 0; i < n; i++) { const k = id[i]; if (k >= 0 && core[k] < size[k] * 0.1 && big[k] > size[k]) out[i] = from[k] === j ? BG : j; }
+    }
+  }
+
+  // A tiny shape squeezed between two other colours is their smeared edge. (A real letter or dot sits inside one colour.)
+  function slivers(out, data, w, h, cols) {
+    const n = w * h, done = new Uint8Array(n), st = new Int32Array(n);
+    for (let s = 0; s < n; s++) {
+      if (done[s]) continue;
+      const l = out[s], edge = new Map(); let a = 0, b = 0, sum = 0; st[b++] = s; done[s] = 1;
+      while (a < b) {
+        const i = st[a++], x = i % w;
+        for (const q of [x ? i-1 : -1, x < w-1 ? i+1 : -1, i-w, i+w]) { if (q < 0 || q >= n) continue; if (out[q] !== l) { edge.set(out[q], (edge.get(out[q]) || 0) + 1); sum++; } else if (!done[q]) { done[q] = 1; st[b++] = q; } }
+      }
+      if (b > 16) continue;
+      const by = [...edge].filter(e => e[1] >= sum * 0.2).map(e => e[0]).filter(c => c < cols.length); if (by.length < 2) continue;
+      for (let k = 0; k < b; k++) { const p = st[k] * 4; let bd = 1e9; for (const c of by) { const q = cols[c], e = (data[p]-q[0])**2 + (data[p+1]-q[1])**2 + (data[p+2]-q[2])**2; if (e < bd) { bd = e; out[st[k]] = c; } } }
+    }
   }
 
   // Enlarged art: the original pixels decide which inks are present at each spot, the enlarged ones draw a smooth edge between them.
@@ -365,11 +427,12 @@ function burnreadyEngine() {
     const thin = BG < 0 ? null : new Uint8Array(gw * gh), thinInk = thin && new Uint8Array(gw * gh);
     if (thin) {
       const B = cols[BG], gd = guide.data, axes = cols.slice(0, BG).map(c => { const u = [c[0]-B[0], c[1]-B[1], c[2]-B[2]]; return [u, u[0]*u[0]+u[1]*u[1]+u[2]*u[2]]; });
+      const least = grainy(gd, gw, gh) ? 60 : 0; // noise also makes faint ridges, so a line in a JPEG needs real contrast
       const amount = (i, j) => { const [u, L] = axes[j]; return L < 1 ? 0 : ((gd[i*4]-B[0])*u[0] + (gd[i*4+1]-B[1])*u[1] + (gd[i*4+2]-B[2])*u[2]) / L; };
       for (let y = 2; y < gh - 2; y++) for (let x = 2; x < gw - 2; x++) {
         const i = y * gw + x; let j = -1, be = 25*25, t = 0;
         for (let k = 0; k < axes.length; k++) { const a = amount(i, k); if (a < 0.2 || a > 1.1) continue; const u = axes[k][0], e = (B[0]+a*u[0]-gd[i*4])**2 + (B[1]+a*u[1]-gd[i*4+1])**2 + (B[2]+a*u[2]-gd[i*4+2])**2; if (e < be) { be = e; j = k; t = a; } }
-        if (j < 0) continue;
+        if (j < 0 || t * Math.sqrt(axes[j][1]) < least) continue;
         for (const d of [1, gw, gw + 1, gw - 1]) if (amount(i-d, j) <= t + 0.02 && amount(i+d, j) <= t + 0.02 && amount(i-2*d, j) < t * 0.5 && amount(i+2*d, j) < t * 0.5) { thin[i] = Math.min(255, t * 255); thinInk[i] = j; break; }
       }
     }
