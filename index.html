@@ -27,6 +27,7 @@ table{border-collapse:collapse;width:100%;margin:1.2em 0;font-variant-numeric:ta
 .end{background:var(--teal);padding:clamp(48px,7vw,90px) 0}.end p{margin:1em 0 1.4em;font-size:1.15rem}
 .calc{background:#e9eeee;padding:26px clamp(18px,3vw,30px);border-radius:10px;margin:1.4em 0 2.4em}.calc label{display:block;font-weight:650;margin:0 0 6px}.calc .in{display:flex;flex-wrap:wrap;gap:18px 26px}.calc input{font:inherit;width:140px;padding:9px 11px;border:1px solid #17191b80;border-radius:6px;background:#fff;color:inherit;font-variant-numeric:tabular-nums}.calc output{display:block;margin-top:20px;font-size:1.25rem;font-weight:700;line-height:1.35}.calc output small{display:block;font-size:1rem;font-weight:400;margin-top:4px}
 .more{border-top:2px solid var(--ink);margin-top:3em;padding-top:1.2em}.more a{font-weight:650}
+article figure{margin:1.6em 0}article figure img{display:block;width:min(100%,380px);background:#000;filter:invert(1);border:1px solid #333;border-radius:8px;padding:14px;box-sizing:border-box}article figcaption{margin-top:8px;font-size:.95rem}
 
 .hero{background:var(--shirt);color:#f4f3ef;position:relative;overflow:hidden}
 .hero .wrap{position:relative;min-height:min(980px,100vh);display:grid;grid-template:auto 1fr auto/minmax(0,5fr) minmax(0,6fr)}
@@ -93,7 +94,7 @@ footer{background:var(--shirt);color:#d9d9d4;padding:34px 0;font-size:.95rem}foo
 <details><summary>Do I need Photoshop or Illustrator?</summary><p>No. Export your art as a PNG from whatever you use. A big PNG with a clear background works best.</p></details>
 <details><summary>What printer do I need?</summary><p>Any inkjet or laser that takes film or transparency and can print at 100% size. Pick your sheet size and Burnready tells you if the print fits.</p></details>
 </div></section></main>
-<footer><div class="wrap"><span>Burnready</span><a href="demo.html">Free demo</a><a href="calculator.html">Mesh calculator</a><a href="separate-colors.html">Separating colors</a><a href="guide.html">Film guide</a></div></footer>
+<footer><div class="wrap"><span>Burnready</span><a href="demo.html">Free demo</a><a href="calculator.html">Mesh calculator</a><a href="separate-colors.html">Separating colors</a><a href="underbase.html">Underbase and trap</a><a href="guide.html">Film guide</a></div></footer>
 <script>
 const imgs=[...document.querySelectorAll('.print img')],tubs=[...document.querySelectorAll('.tub')];
 const set=(k,on)=>{imgs.find(i=>i.dataset.k===k).classList.toggle('up',!on);tubs.find(t=>t.dataset.k===k).setAttribute('aria-pressed',on)};
