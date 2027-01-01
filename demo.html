@@ -861,7 +861,7 @@ const cutOff=async b=>{if(b.type!=='image/png')return false;const t=new Uint8Arr
 async function load(blob,name,job){
   if(!job&&/\.burnready$/i.test(name||''))return openJob(blob);
   if(!blob||!/^image\//.test(blob.type||'')){say(cant(name)||'That file isn\'t an image Burnready can read. Export it as a PNG and try again.');return}
-  busy('Opening');const url=URL.createObjectURL(await sized(blob));
+  $('say').hidden=true;busy('Opening');const url=URL.createObjectURL(await sized(blob));
   try{
     const im=new Image();await new Promise((a,b)=>{im.onload=a;im.onerror=b;im.src=url});
     const vec=blob.type.includes('svg'),W=im.naturalWidth||1200,H=im.naturalHeight||1200;
@@ -892,9 +892,13 @@ const SHADY=.3,setMode=v=>{S.mode=v;[...$('mode').children].forEach(b=>b.setAttr
 const dark=c=>E.lab(...c)[0]<60;
 function dress(c){const l=E.lab(...c),gap=E.dE(l,E.lab(...S.shirt)),same=gap<(dark(S.shirt)?16:9)||gap<16&&!!S.bg&&E.dE(l,E.lab(...S.bg))<12; // cream is a real ink on a white shirt, but off-white scan paper isn't
   return{rgb:c,name:E.nameOf(c),shirt:same,base:!(dark(S.shirt)&&l[0]<22),hide:false}}
+// Background color shut inside the art: letter holes, or the white of an eye? With one other ink it's nearly always lettering or a stamp, so clear it. Otherwise keep it, and say so.
+function holes(){const same=i=>E.dE(E.lab(...i.rgb),E.lab(...S.bg))<10,at=S.inks.findIndex(same);if(at<0||S.inks.length<2)return;const k=S.inks[at],rest=S.inks.filter(i=>i!==k);
+  if(rest.length===1&&!rest[0].shirt){$('bgin').checked=true;S.inks=rest;if(!k.shirt)say(`Letter holes and gaps were cleared with the background. If they should print ${k.name.toLowerCase()}, untick "Also inside the artwork".`)}
+  else if(!k.shirt)say(`Some ${k.name.toLowerCase()} inside the art matches the background, so it was kept as an ink. If it shouldn't print, tick "Also inside the artwork".`)}
 async function pickInks(want,fresh){busy('Finding the inks');const r=await ask({t:'inks',want,removeBg:$('bg').checked,inside:$('bgin').checked});const seen={};
   if(fresh&&r.shade>SHADY){setMode('shaded');say('This art has soft shading, so it opened with halftones. For flat shapes, choose Solid colors.')}
-  S.shade=r.shade;S.inks=r.inks.map(dress);for(const i of S.inks){seen[i.name]=(seen[i.name]||0)+1;if(seen[i.name]>1)i.name+=' '+seen[i.name]}
+  S.shade=r.shade;S.inks=r.inks.map(dress);if(fresh&&S.mode==='solid'&&S.kind==='solid'&&S.bg)holes();for(const i of S.inks){seen[i.name]=(seen[i.name]||0)+1;if(seen[i.name]>1)i.name+=' '+seen[i.name]}
   if(S.inks.length&&S.inks.every(i=>i.shirt))S.inks.forEach(i=>i.shirt=false);
   $('ub').checked=dark(S.shirt);S.tab='print';drawInks();await update(true)}
 

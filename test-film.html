@@ -26,7 +26,7 @@ article table{margin:1.2em 0}table{border-collapse:collapse;width:100%;font-vari
 article figure{margin:1.6em 0}article figure img{display:block;width:min(100%,380px);background:#000;filter:invert(1);border:1px solid #333;border-radius:8px;padding:14px;box-sizing:border-box}article figcaption{margin-top:8px;font-size:.95rem}
 .skip{position:absolute;left:-999px;background:#fff;color:var(--ink);padding:10px 16px;z-index:9}.skip:focus{left:10px;top:10px}
 .cards{list-style:none;margin:1.4em 0 2.2em!important;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}.cards li{margin:0!important}.cards a{display:block;height:100%;background:#e9eeee;border-radius:10px;padding:18px 20px;text-decoration:none;transition:background .16s}.cards a:hover{background:#dbe3e4}.cards b{display:block;font-size:1.12rem;line-height:1.25;margin-bottom:4px}.cards span{font-size:1rem;line-height:1.4;display:block}
-.calc h3{margin:1.3em 0 .7em}.calc h3:first-child{margin-top:0}.calc select{width:auto;min-width:140px;max-width:100%;height:2.72em}.calc input:not([type=checkbox]){height:2.72em}.calc .in{align-items:end}.calc .in>div{max-width:230px}.tick{margin:16px 0 0}.calc .tick label{font-weight:600;margin:0;display:flex;gap:9px;align-items:baseline}.calc canvas{display:block;width:100%;height:auto;margin-top:22px;border-radius:6px}.calc .btn{font:inherit;font-weight:750;border:0;cursor:pointer;margin:0 8px 8px 0}.calc .btn.line:hover{background:#17191b14}
+.calc .sub{margin:1.3em 0 .7em;font-size:1.2rem;font-weight:750;font-stretch:100%;line-height:1.25;letter-spacing:0}.calc .sub:first-child{margin-top:0}.calc select{width:auto;min-width:140px;max-width:100%;height:2.72em}.calc input:not([type=checkbox]){height:2.72em}.calc .in{align-items:end}.calc .in>div{max-width:230px}.tick{margin:16px 0 0}.calc .tick label{font-weight:600;margin:0;display:flex;gap:9px;align-items:baseline}.calc canvas{display:block;width:100%;height:auto;margin-top:22px;border-radius:6px}.calc .btn{font:inherit;font-weight:750;border:0;cursor:pointer;margin:0 8px 8px 0}.calc .btn.line:hover{background:#17191b14}
 .fine{font-size:.94rem}.scroll{overflow-x:auto}.scroll table{min-width:560px}.calc .scroll table{min-width:480px}tr.on{font-weight:750;background:#f6b52c3d}tr.on td:first-child{padding-left:8px}
 article figure.plain canvas{display:block;width:min(100%,430px);height:auto;border:1px solid #17191b40;border-radius:6px;background:#fff}
 article details{border-bottom:1px solid #17191b33;padding:15px 0}article details summary{font-weight:700;cursor:pointer}article details p{margin:.6em 0 0}
@@ -187,11 +187,37 @@ function burnreadyEngine() {
         }
         return { n, core: n ? core / n : 0 };
       };
+      // Share of a colour's pixels that sit right beside some other ink. Smear hugs the lettering it came from; a real thin line stands alone.
+      const hugs = o => {
+        const at = i => lab(data[i*4], data[i*4+1], data[i*4+2]), back = lab(...bg), rest = inks.filter(q => q !== o); let n = 0, k = 0;
+        const other = i => { const l = at(i), e = Math.min(dE(l, o.lab), dE(l, back)); return rest.some(q => dE(l, q.lab) < e); };
+        if (!rest.length) return 0;
+        for (let y = 4; y < h - 4; y += step) for (let x = 4; x < w - 4; x += step) {
+          const i = y * w + x; if ((clear && clear[i]) || dE(at(i), o.lab) >= 14) continue; n++;
+          let hit = false; for (let d = 1; d <= 4 && !hit; d++) for (const g of [d, -d, d*w, -d*w, d*w+d, d*w-d, -d*w+d, -d*w-d]) if (other(i + g)) { hit = true; break; }
+          if (hit) k++;
+        }
+        return n ? k / n : 0;
+      };
+      // JPEG keeps brightness sharp but stores colour at half detail, so thin strokes soak up the background's hue.
+      // Beside them the background picks up some of theirs. Either way the brightness matches one of the two, the hue sits between them, and it never fills a patch.
+      const ycc = c => [0.299*c[0] + 0.587*c[1] + 0.114*c[2], -0.1687*c[0] - 0.3313*c[1] + 0.5*c[2], 0.5*c[0] - 0.4187*c[1] - 0.0813*c[2]];
+      const washed = o => {
+        if (!bg) return false; const O = ycc(o.rgb), G = ycc(bg);
+        const m = inks.find(q => { if (q === o) return false; const M = ycc(q.rgb); const atInk = Math.abs(M[0] - O[0]) < 14, atBack = Math.abs(G[0] - O[0]) < 22; if (!atInk && !atBack) return false;
+          const u = G[1]-M[1], v = G[2]-M[2], L = u*u + v*v; if (L < 200) return false; const t = ((O[1]-M[1])*u + (O[2]-M[2])*v) / L;
+          return t > 0.06 && t < (atInk ? 0.75 : 0.95) && Math.hypot(O[1]-M[1]-t*u, O[2]-M[2]-t*v) < (atInk ? 9 : 14); });
+        if (!m) return false; if (dE(m.lab, o.lab) < 14) return true;
+        const own = i => { const l = lab(data[i*4], data[i*4+1], data[i*4+2]), e = dE(l, o.lab); return e < 14 && e < dE(l, m.lab); }; let n = 0, solid = 0;
+        for (let y = 2; y < h - 2; y += step) for (let x = 2; x < w - 2; x += step) { const i = y * w + x; if ((clear && clear[i]) || !own(i)) continue; n++; let all = true; for (let b = -2; b <= 2 && all; b++) for (let a = -2; a <= 2; a++) if (!own(i + b*w + a)) { all = false; break; } if (all) solid++; }
+        return solid < n * 0.02;
+      };
       const fringe = () => {
+        for (const o of inks.slice()) if (inks.length > 1 && washed(o)) inks = inks.filter(q => q !== o);
         for (const o of inks) o.body = o.body || body(o.lab);
         for (const o of inks.slice().sort((a, b) => a.body.n - b.body.n)) {
           if (inks.length < 2 || o.body.core > 0.13) continue;
-          if (o.body.n < all * 0.002 || inks.some(q => q !== o && q.body.n > o.body.n * 1.5 && dE(q.lab, o.lab) < 36)) inks = inks.filter(q => q !== o);
+          if (o.body.n < all * 0.002 || inks.some(q => q !== o && q.body.n > o.body.n * 1.5 && dE(q.lab, o.lab) < 36) || bg && dE(lab(...bg), o.lab) < 42 && hugs(o) > 0.85) inks = inks.filter(q => q !== o);
         }
       };
       const prune = () => {
@@ -273,7 +299,7 @@ function burnreadyEngine() {
       const q = cols[l], a = data[i*4]-q[0], b = data[i*4+1]-q[1], d = data[i*4+2]-q[2];
       sure[i] = c >= 5 && a*a + b*b + d*d < 60*60 ? 1 : 0;
     }
-    const seen = [];
+    const seen = [], noisy = bg && grainy(data, w, h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x; if (sure[i]) { out[i] = first[i]; continue; }
       seen.length = 0;
@@ -286,6 +312,8 @@ function burnreadyEngine() {
         const ex = A[0]+t*ux-r, ey = A[1]+t*uy-g, ez = A[2]+t*uz-b, e = ex*ex+ey*ey+ez*ez;
         if (e < bd) { bd = e; pick = t < 0.5 ? seen[p] : seen[q]; }
       }
+      // JPEG smear beside lettering matches no ink and no blend. If it is nearer the background than its ink, it is background.
+      if (noisy && bd === 34*34 && pick !== BG && seen.includes(BG)) { const q = cols[pick]; if ((r-bg[0])**2 + (g-bg[1])**2 + (b-bg[2])**2 < (r-q[0])**2 + (g-q[1])**2 + (b-q[2])**2) pick = BG; }
       out[i] = pick;
     }
     }
@@ -754,5 +782,5 @@ $('go').onclick=()=>{try{saveFile(film().bytes(),'application/pdf','film-test-pa
 
 </div></article>
 <section class="end"><div class="wrap"><h2>Now make real films</h2><p>Burnready turns your artwork into films at exact size, with marks and labels. Run a design through the demo for free.</p><a class="btn dark" href="demo.html">Open the free demo</a></div></section></main>
-<footer><div class="wrap cols"><div><b>Burnready</b><a href="demo.html">Free demo</a><a href="index.html#cost">Cost</a><a href="compare.html">Compare software</a><a href="help.html">Help</a><a href="terms.html">Refunds, license, privacy</a></div><div><b>Free tools</b><a href="test-film.html">Free test film for screen printers</a><a href="price-calculator.html">Screen printing price calculator</a><a href="halftones.html">Halftones for screen printing</a><a href="exposure-test.html">Screen exposure step test</a><a href="registration-marks.html">Free registration marks</a><a href="calculator.html">Halftone and mesh calculator</a></div><div><b>Guides</b><a href="guide.html">How to make film positives for screen printing</a><a href="separate-colors.html">How to separate colors without Photoshop</a><a href="underbase.html">Underbase, choke and trap</a><a href="mesh-count.html">Which mesh count should I use?</a><a href="print-sizes.html">T-shirt print sizes and placement</a><a href="compare.html">Color separation software, compared</a></div></div></footer>
+<footer><div class="wrap cols"><div><b>Burnready</b><a href="demo.html">Free demo</a><a href="index.html#cost">Cost</a><a href="compare.html">Compare software</a><a href="help.html">Help</a><a href="terms.html">Refunds, license, privacy</a></div><div><b>Free tools</b><a href="ink-calculator.html">Screen printing ink calculator</a><a href="test-film.html">Free test film for screen printers</a><a href="price-calculator.html">Screen printing price calculator</a><a href="halftones.html">Halftones for screen printing</a><a href="exposure-test.html">Screen exposure step test</a><a href="registration-marks.html">Free registration marks</a><a href="calculator.html">Halftone and mesh calculator</a></div><div><b>Guides</b><a href="guide.html">How to make film positives for screen printing</a><a href="separate-colors.html">How to separate colors without Photoshop</a><a href="underbase.html">Underbase, choke and trap</a><a href="mesh-count.html">Which mesh count should I use?</a><a href="print-sizes.html">T-shirt print sizes and placement</a><a href="compare.html">Color separation software, compared</a></div></div></footer>
 </body></html>
