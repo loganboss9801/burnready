@@ -146,7 +146,7 @@ function burnreadyEngine() {
   const lin = new Float32Array(256);
   for (let i = 0; i < 256; i++) { const c = i / 255; lin[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
   const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
-  function lab(r, g, b) {
+  function lab(r, g, b) { // whole numbers only: they index a table
     const R = lin[r], G = lin[g], B = lin[b];
     const x = f((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047);
     const y = f(0.2126 * R + 0.7152 * G + 0.0722 * B);
@@ -181,7 +181,8 @@ function burnreadyEngine() {
     for (const i of edge) { const k = (data[i*4] >> 4) << 8 | (data[i*4+1] >> 4) << 4 | data[i*4+2] >> 4; const c = counts.get(k) || [0,0,0,0]; c[0]++; c[1]+=data[i*4]; c[2]+=data[i*4+1]; c[3]+=data[i*4+2]; counts.set(k, c); }
     let top = null; for (const c of counts.values()) if (!top || c[0] > top[0]) top = c;
     const bg = [1,2,3].map(j => Math.round(top[j] / top[0]));
-    const near = i => { const a = data[i*4]-bg[0], b = data[i*4+1]-bg[1], c = data[i*4+2]-bg[2]; return a*a + b*b + c*c < 28*28*3; };
+    const rivals = nearColours(data, w, h, bg), to = (i, q) => { const a = data[i*4]-q[0], b = data[i*4+1]-q[1], c = data[i*4+2]-q[2]; return a*a + b*b + c*c; };
+    const near = i => { const e = to(i, bg); if (e >= 28*28*3) return false; for (const q of rivals) if (to(i, q) < e) return false; return true; };
     let hit = 0; for (const i of edge) if (near(i)) hit++;
     // A real background is flat. Full-bleed photos and gradients can have similar edges, but they drift.
     let flat = 0; for (const i of edge) if (Math.abs(data[i*4]-bg[0]) < 10 && Math.abs(data[i*4+1]-bg[1]) < 10 && Math.abs(data[i*4+2]-bg[2]) < 10) flat++;
@@ -198,6 +199,26 @@ function burnreadyEngine() {
     // Same colour anywhere, including letter holes and gaps the edges can't reach.
     const everywhere = new Uint8Array(n); for (let i = 0; i < n; i++) if (clear[i] || near(i)) everywhere[i] = 1;
     return { clear, everywhere, bg, kind: 'solid' };
+  }
+
+  // Navy on dark green, olive on brown: solid artwork whose colour is close to the background's. Shading and paper texture drift away
+  // from the background bit by bit, so they only count when there is a clean gap between the two colours.
+  // skip: pixels to leave out. Returns the other solid colours within `reach` of bg.
+  function nearColours(data, w, h, bg, reach = 28 * 28 * 3, skip = null, share = 0.0006) {
+    const step = Math.max(1, Math.floor(Math.sqrt(w * h / 600000))), bins = new Map();
+    for (let y = 2; y < h - 2; y += step) for (let x = 2; x < w - 2; x += step) {
+      if (skip && skip[y * w + x]) continue; const p = (y * w + x) * 4, r = data[p], g = data[p+1], b = data[p+2]; if ((r-bg[0])**2 + (g-bg[1])**2 + (b-bg[2])**2 >= reach) continue;
+      let even = true; for (const q of [p - 8, p + 8, p - w * 8, p + w * 8]) if (Math.abs(r - data[q]) > 9 || Math.abs(g - data[q+1]) > 9 || Math.abs(b - data[q+2]) > 9) { even = false; break; }
+      if (!even) continue; const k = (r >> 2) << 12 | (g >> 2) << 6 | b >> 2; let c = bins.get(k); if (!c) bins.set(k, c = [0, 0, 0, 0]); c[0]++; c[1] += r; c[2] += g; c[3] += b;
+    }
+    const pts = [...bins.values()].map(c => ({ n: c[0], c: [c[1]/c[0], c[2]/c[0], c[3]/c[0]] })).sort((a, b) => b.n - a.n), d = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]), base = lab(...bg.map(Math.round)), whole = c => lab(...c.map(Math.round)), out = [], need = Math.max(40, w * h * share) / (step * step);
+    for (const p of pts.slice(0, 200)) {
+      if (out.length >= 4) break; if (d(p.c, bg) < 14 || dE(whole(p.c), base) < 10 || out.some(q => d(q, p.c) < 18)) continue;
+      let n = 0, mid = 0, rim = 0; const u = p.c.map((v, j) => v - bg[j]), L = u[0]*u[0] + u[1]*u[1] + u[2]*u[2];
+      for (const q of pts) { const e = d(q.c, p.c); if (e < 9) n += q.n; else if (e < 16) rim += q.n; const t = ((q.c[0]-bg[0])*u[0] + (q.c[1]-bg[1])*u[1] + (q.c[2]-bg[2])*u[2]) / L; if (t > 0.35 && t < 0.65 && Math.hypot(...q.c.map((v, j) => v - bg[j] - t * u[j])) < 12) mid += q.n; }
+      if (n >= need && mid < n * 0.12 && rim < n * 0.2) out.push(p.c); // a real colour is a spike: little just around it, little halfway
+    }
+    return out;
   }
 
   // ---------- palette ----------
@@ -263,7 +284,7 @@ function burnreadyEngine() {
       for (const o of list.sort((a, b) => b.weight - a.weight)) if (!kept.some(m => { const e = dE(m.lab, o.lab); return e < 8 || (e < 12 && o.weight < m.weight * 0.35) || (e < 16 && o.weight < m.weight * 0.08) || (e < 28 && o.weight < m.weight * 0.03 && o.flat < o.weight * 0.8); })) kept.push(o);
       return kept;
     };
-    let inks, base = null;
+    let inks, base = null, noisy = false;
     if (want) inks = tidy(run(want).out);
     else {
       let r; for (let k = 1; k <= 6; k++) { r = run(k); if (r.fit > 0.985) break; }
@@ -304,6 +325,23 @@ function burnreadyEngine() {
         for (let y = 2; y < h - 2; y += step) for (let x = 2; x < w - 2; x += step) { const i = y * w + x; if ((clear && clear[i]) || !own(i)) continue; n++; let all = true; for (let b = -2; b <= 2 && all; b++) for (let a = -2; a <= 2; a++) if (!own(i + b*w + a)) { all = false; break; } if (all) solid++; }
         return solid < n * 0.02;
       };
+      // Low-quality JPEG around small lettering: leftovers lie between the ink and the background in both brightness and hue (or overshoot a little),
+      // cling to that ink, and never fill a patch.
+      const smear = o => {
+        if (!bg) return false; const O = ycc(o.rgb), G = ycc(bg);
+        for (const m of inks) {
+          if (m === o || m.body.n < o.body.n * 0.8) continue; const M = ycc(m.rgb);
+          if (![0, 1, 2].every(j => O[j] > Math.min(M[j], G[j]) - (j ? 34 : 28) && O[j] < Math.max(M[j], G[j]) + (j ? 34 : 28))) continue;
+          const at = i => lab(data[i*4], data[i*4+1], data[i*4+2]), own = i => { const l = at(i), e = dE(l, o.lab); return e < 16 && e < dE(l, m.lab); }, main = i => { const l = at(i), e = dE(l, m.lab); return e < 30 && e < dE(l, o.lab); };
+          const far = i => Math.abs(data[i*4]-o.rgb[0]) + Math.abs(data[i*4+1]-o.rgb[1]) + Math.abs(data[i*4+2]-o.rgb[2]) > 160, skip = Math.max(1, Math.round(o.body.n / 5000)); let seen = 0;
+          let n = 0, k = 0, solid = 0; for (let y = 4; y < h - 4; y += step) for (let x = 4; x < w - 4; x += step) {
+            const i = y * w + x; if ((clear && clear[i]) || far(i) || !own(i) || seen++ % skip) continue; n++; if ([i-1,i+1,i-w,i+w,i-w-1,i-w+1,i+w-1,i+w+1].every(own)) solid++;
+            let hit = false; for (let d = 1; d <= 4 && !hit; d++) for (const g of [d, -d, d*w, -d*w, d*w+d, d*w-d, -d*w+d, -d*w-d]) if (main(i + g)) { hit = true; break; } if (hit) k++;
+          }
+          if (n && solid < n * 0.02 && k > n * 0.9) return true;
+        }
+        return false;
+      };
       const fringe = () => {
         for (const o of inks.slice()) if (inks.length > 1 && washed(o)) inks = inks.filter(q => q !== o);
         for (const o of inks) o.body = o.body || body(o.lab);
@@ -311,6 +349,7 @@ function burnreadyEngine() {
           if (inks.length < 2 || o.body.core > 0.13) continue;
           if (o.body.n < all * 0.002 || inks.some(q => q !== o && q.body.n > o.body.n * 1.5 && dE(q.lab, o.lab) < 36) || bg && dE(lab(...bg), o.lab) < 42 && hugs(o) > 0.85) inks = inks.filter(q => q !== o);
         }
+        for (const o of inks.slice().sort((a, b) => a.body.n - b.body.n)) if (inks.length > 1 && smear(o)) inks = inks.filter(q => q !== o);
       };
       const prune = () => {
         for (const o of inks) { o.weight = 0; o.flat = 0; }
@@ -337,8 +376,21 @@ function burnreadyEngine() {
         inks.push({ rgb: pick.rgb, lab: pick.lab, weight: bw });
       }
       prune();
+      // One-pixel seams: where two inks meet, the soft edge can repeat the same in-between colour all along a straight side. Nothing that thin is an ink.
+      const seam = o => {
+        const all = inks.filter(q => q !== o).map(q => q.rgb); if (bg) all.push(bg); const pairs = []; for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) if (offLine(o.rgb, all[a], all[b]) < 14) pairs.push([all[a], all[b]]);
+        if (!pairs.length) return false; const d = (i, q) => Math.abs(data[i*4]-q[0]) + Math.abs(data[i*4+1]-q[1]) + Math.abs(data[i*4+2]-q[2]); let n = 0, k = 0;
+        for (let y = 1; y < h - 1; y += step) for (let x = 1; x < w - 1; x += step) { const i = y * w + x; if ((clear && clear[i]) || d(i, o.rgb) > 24) continue; n++;
+          for (const [A, B] of pairs) if ([1, w, w + 1, w - 1].some(g => d(i-g, A) < 24 && d(i+g, B) < 24 || d(i-g, B) < 24 && d(i+g, A) < 24)) { k++; break; } }
+        return n > 0 && k > n * 0.6;
+      };
+      for (const o of inks.slice().sort((a, b) => a.weight - b.weight)) if (inks.length > 1 && seam(o)) inks = inks.filter(q => q !== o);
+      // Two flat colours close together, like white lettering on light gray, were counted as one above. Clean art only: JPEG noise makes false twins.
+      const loose = k => { let a = 0, b = 0; for (const p of every) { b += p.flat; if (k.every(o => dE(o.lab, p.lab) > 7)) a += p.flat; } return b ? a / b : 0; };
+      if (!jpeg) { const more = inks.slice(); for (const o of inks) for (const c of nearColours(data, w, h, o.rgb, 80 * 80, clear, 0.0015)) { const l = lab(...c.map(Math.round)).slice(); if (more.length < 10 && more.every(q => dE(q.lab, l) >= 10)) more.push({ rgb: c.map(Math.round), lab: l, weight: 0 }); } if (loose(more) <= 0.3) inks = more; }
+      noisy = jpeg;
     }
-    let off = 0, seen = 0; for (const p of every) { seen += p.flat; if (inks.every(o => dE(o.lab, p.lab) > 7)) off += p.flat; }
+    let off = 0, seen = 0; for (const p of every) { seen += p.flat; if (inks.every(o => dE(o.lab, p.lab) > 7) && !(noisy && bg && dE(lab(...bg), p.lab) < 14)) off += p.flat; } // JPEG halos around small art aren't shading
     const shade = seen > all * 0.3 ? off / seen : 0;
     if (base && shade > 0.3) inks = base; // shaded art mixes its in-between colours from dots, so extra screens add little
     const res = inks.sort((a, b) => b.lab[0] - a.lab[0]).map(o => o.rgb); res.shade = shade;
@@ -363,11 +415,11 @@ function burnreadyEngine() {
     const useBg = back.kind === 'solid' && opt.removeBg !== false;
     if (opt.mode === 'shaded') return shaded(data, w, h, n, inks, K, clear, useBg, opt.shirtRgb);
     const bg = useBg ? back.bg : null; let guide = null;
-    if (small && K && small.back.kind === back.kind) { const q = small.img; guide = { data: q.data, w: q.width, h: q.height, label: solid(q.data, q.width, q.height, q.width * q.height, inks, K, pick(small.back, q), bg, 0, null, true).label }; }
-    return solid(data, w, h, n, inks, K, clear, bg, opt.speck || 0, guide);
+    if (small && K && small.back.kind === back.kind) { const q = small.img; guide = { data: q.data, w: q.width, h: q.height, label: solid(q.data, q.width, q.height, q.width * q.height, inks, K, pick(small.back, q), bg, 0, null, true, inside).label }; }
+    return solid(data, w, h, n, inks, K, clear, bg, opt.speck || 0, guide, false, inside);
   }
 
-  function solid(data, w, h, n, inks, K, clear, bg, speck, guide, raw) {
+  function solid(data, w, h, n, inks, K, clear, bg, speck, guide, raw, hollow) {
     const cols = inks.map(i => i.rgb); if (bg) cols.push(bg);
     const labs = cols.map(c => lab(...c)), BG = bg ? K : -1;
     if (!K) return { w, h, K, mode: 'solid', label: new Uint8Array(n).fill(SHIRT) };
@@ -376,6 +428,7 @@ function burnreadyEngine() {
       const k = (r >> 3) << 10 | (g >> 3) << 5 | b >> 3; if (lut[k] !== 254) return lut[k];
       const l = lab((r & 248) + 4, (g & 248) + 4, (b & 248) + 4); let bi = 0, bd = 1e9;
       for (let j = 0; j < K; j++) { const e = dE(l, labs[j]); if (e < bd) { bd = e; bi = j; } }
+      if (hollow && bg) { const e = dE(l, labs[K]); if (e < 22 && e < bd) bi = K; } // paper a little off the background's colour is still paper
       return lut[k] = bi;
     };
     const first = new Uint8Array(n), out = new Uint8Array(n);
@@ -580,9 +633,16 @@ function burnreadyEngine() {
 
   function shrink(src, w, h, r) { // greyscale erosion
     if (r < 1) return src;
-    const t = new Uint8Array(src.length), o = new Uint8Array(src.length);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let m = 255; for (let k = -r; k <= r; k++) { const X = x+k; const v = X<0||X>=w ? 0 : src[y*w+X]; if (v < m) m = v; } t[y*w+x] = m; }
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let m = 255; for (let k = -r; k <= r; k++) { const Y = y+k; const v = Y<0||Y>=h ? 0 : t[Y*w+x]; if (v < m) m = v; } o[y*w+x] = m; }
+    // Smallest value within r pixels, across then down. Works in blocks, so a wide choke takes no longer than a narrow one.
+    const t = new Uint8Array(src.length), o = new Uint8Array(src.length), W = 2 * r + 1, most = Math.max(w, h) + 2 * r, line = new Uint8Array(most), A = new Uint8Array(most), B = new Uint8Array(most);
+    const pass = (from, to, n, at, by) => {
+      const N = n + 2 * r; for (let i = 0; i < n; i++) line[i + r] = from[at + i * by]; line.fill(0, n + r, N);
+      for (let i = 0; i < N; i++) A[i] = i % W && A[i-1] < line[i] ? A[i-1] : line[i];
+      for (let i = N - 1; i >= 0; i--) B[i] = i === N - 1 || i % W === W - 1 || line[i] < B[i+1] ? line[i] : B[i+1];
+      for (let i = 0; i < n; i++) to[at + i * by] = B[i] < A[i + 2 * r] ? B[i] : A[i + 2 * r];
+    };
+    for (let y = 0; y < h; y++) pass(src, t, w, y * w, 1);
+    line.fill(0, 0, r); for (let x = 0; x < w; x++) pass(t, o, h, x, w);
     return o;
   }
 
@@ -818,7 +878,7 @@ function burnreadyEngine() {
     return { map, inks: out };
   }
 
-  return { layout, filmsPng, zip, coverage, jobSheet, MESH_ML, isWhite, inkMl, inkGrams, thinSpots, SHIRT, lab, dE, nameOf, findBackground, suggestInks, separate, makePlates, renderRow, plateBitmap, fitPaper, filmsPdf };
+  return { shrink, layout, filmsPng, zip, coverage, jobSheet, MESH_ML, isWhite, inkMl, inkGrams, thinSpots, SHIRT, lab, dE, nameOf, findBackground, suggestInks, separate, makePlates, renderRow, plateBitmap, fitPaper, filmsPdf };
 }
 
 </script>
@@ -867,31 +927,34 @@ async function prepare(){const{im,W,H,vec,box}=S.src,[x,y,cw,ch]=box&&$('trimx')
 const cant=name=>{const e=(/\.([a-z0-9]+)$/i.exec(name||'')||[])[1]||'',k={psd:'Photoshop',psb:'Photoshop',ai:'Illustrator',eps:'EPS',pdf:'PDF',cdr:'CorelDRAW',afdesign:'Affinity',xcf:'GIMP',tif:'TIFF',tiff:'TIFF',heic:'iPhone photo',heif:'iPhone photo'}[e.toLowerCase()];return k?`Burnready can't open ${k} files here. Export the art as a PNG at print size and open that.`:''};
 // A PNG always ends with an IEND block. Without one the download or copy stopped early, and the browser quietly leaves the rest blank.
 const cutOff=async b=>{if(b.type!=='image/png')return false;const t=new Uint8Array(await b.slice(-65536).arrayBuffer());for(let i=t.length-4;i>=0;i--)if(t[i]===73&&t[i+1]===69&&t[i+2]===78&&t[i+3]===68)return false;return true};
+let opening=0,turn=0;
 async function load(blob,name,job){
   if(!job&&/\.burnready$/i.test(name||''))return openJob(blob);
   if(!blob||!/^image\//.test(blob.type||'')){say(cant(name)||'That file isn\'t an image Burnready can read. Export it as a PNG and try again.');return}
+  const me=++turn,old=()=>me!==opening; // a newer file takes over from one that's still opening, once it turns out to be readable
   $('say').hidden=true;busy('Opening');const url=URL.createObjectURL(await sized(blob));
   try{
-    const im=new Image();await new Promise((a,b)=>{im.onload=a;im.onerror=b;im.src=url});
+    const im=new Image();await new Promise((a,b)=>{im.onload=a;im.onerror=b;im.src=url});if(me<opening)return;opening=me;
     const vec=blob.type.includes('svg'),W=im.naturalWidth||1200,H=im.naturalHeight||1200;
     S.src={im,W,H,vec,blob,name,box:artBox(im,W,H)};$('trimx').checked=job?job.trim!==false:true;$('trimrow').hidden=!S.src.box;
-    hist=[];future=[];picking(false);await prepare();
+    hist=[];future=[];picking(false);await prepare();if(old())return;
     S.name=name.replace(/\.[^.]+$/,'');$('fname').textContent=name;$('job').value=S.name.slice(0,40);
     $('bgrow').hidden=$('inrow').hidden=S.kind!=='solid';$('bg').checked=true;$('bgin').checked=false;$('bgin').disabled=false;$('count').value='0';
     document.body.classList.remove('empty');for(const i of['proof','export','sheetb','pngs','jobf'])$(i).disabled=false;
-    fit();if(job){restore(job.set);S.tab='print';await update(true)}else{high();setMode('solid');await pickInks(0,true)}
+    fit();if(job){restore(job.set);S.tab='print';await update(true)}else{high();setMode('solid');await pickInks(0,true)}if(old())return;
     if(!job){if(!S.plates.length)say(S.kind==='transparent'?'This file is empty: every part of it is see-through.':'This file is all one color, so it was taken for the background. If that is the design, untick "Remove the background".');else if(await cutOff(blob))say('This PNG looks cut off, so part of the art may be missing. Try copying or exporting it again.')}
     hist=[snap()];buttons();return true
-  }catch(e){busy('');say(cant(name)||'Couldn\'t open that image. It may be damaged; try exporting it again as a PNG.')}finally{URL.revokeObjectURL(url)}
+  }catch(e){if(me<opening)return;busy('');say(cant(name)||'Couldn\'t open that image. It may be damaged; try exporting it again as a PNG.')}finally{URL.revokeObjectURL(url)}
 }
 // ---- undo, and job files ----
+function inRange(t,was){const v=parseFloat(t.value);if(!Number.isFinite(v))t.value=was||t.defaultValue;else if(t.max!=='')t.value=Math.min(+t.max,Math.max(+t.min,v))}
 const FIELDS=['wi','hi','unit','ub','choke','trap','speck','thin','lpi','ang','shape','job','paper','copies','dpi','mir','bg','bgin','count'];let hist=[],future=[];
 const snap=()=>JSON.stringify({mode:S.mode,shirt:S.shirt,inks:S.inks,f:Object.fromEntries(FIELDS.map(i=>[i,$(i).type==='checkbox'?$(i).checked:$(i).value]))});
 const buttons=()=>{$('undo').disabled=hist.length<2;$('redo').disabled=!future.length};
 function mark(){if(!hist.length)return;const v=snap();if(v===hist[hist.length-1])return;hist.push(v);if(hist.length>80)hist.shift();future=[];buttons()}
 // Job files come from outside, so every value is checked before it's used.
 function restore(t){const o=typeof t==='string'?JSON.parse(t):t||{},C=c=>Array.isArray(c)&&c.length===3&&c.every(v=>Number.isFinite(v))?c.map(v=>Math.max(0,Math.min(255,Math.round(v)))):null;
-  for(const i of FIELDS)if(o.f&&i in o.f){const e=$(i);if(e.type==='checkbox')e.checked=o.f[i]===true;else{const was=e.value;e.value=String(o.f[i]).slice(0,40);if(!e.value&&i!=='job'&&i!=='paper')e.value=was}}
+  for(const i of FIELDS)if(o.f&&i in o.f){const e=$(i);if(e.type==='checkbox')e.checked=o.f[i]===true;else{const was=e.value;e.value=String(o.f[i]).slice(0,40);if(!e.value&&i!=='job'&&i!=='paper')e.value=was;if(e.type==='number')inRange(e,was)}}
   setMode(o.mode==='shaded'?'shaded':'solid');S.inks=(Array.isArray(o.inks)?o.inks:[]).slice(0,10).filter(k=>k&&C(k.rgb)).map(k=>({rgb:C(k.rgb),name:String(k.name||'Ink').slice(0,24),shirt:k.shirt===true,base:k.base===true,hide:k.hide===true}));
   paintShirt(C(o.shirt)||[28,29,32]);$('bgin').disabled=!$('bg').checked;units();drawInks()}
 async function step(from,to){if(from===hist?hist.length<2:!future.length)return;if(from===hist){future.push(hist.pop())}else hist.push(future.pop());const t=hist[hist.length-1];restore(t);buttons();await update(true)}
@@ -905,9 +968,12 @@ function dress(c){const l=E.lab(...c),gap=E.dE(l,E.lab(...S.shirt)),same=gap<(da
 function holes(){const same=i=>E.dE(E.lab(...i.rgb),E.lab(...S.bg))<10,at=S.inks.findIndex(same);if(at<0||S.inks.length<2)return;const k=S.inks[at],rest=S.inks.filter(i=>i!==k);
   if(rest.length===1&&!rest[0].shirt){$('bgin').checked=true;S.inks=rest;if(!k.shirt)say(`Letter holes and gaps were cleared with the background. If they should print ${k.name.toLowerCase()}, untick "Also inside the artwork".`)}
   else if(!k.shirt)say(`Some ${k.name.toLowerCase()} inside the art matches the background, so it was kept as an ink. If it shouldn't print, tick "Also inside the artwork".`)}
+// Black art would vanish on the black shirt the app starts with. New art opens on white if none of it shows on black, or if it was drawn on a light background with some black in it. A shirt the user picked stays.
+function onShirt(inks){if(S.picked)return;const art=inks.filter(c=>S.kind!=='solid'||!S.bg||E.dE(E.lab(...c),E.lab(...S.bg))>=10),black=SHIRTS[0][1],lost=art.filter(c=>E.dE(E.lab(...c),E.lab(...black))<16).length,gone=lost&&(lost===art.length||S.mode==='solid'&&S.kind==='solid'&&S.bg&&E.lab(...S.bg)[0]>85),to=SHIRTS[gone?1:0][1];
+  if(S.shirt!==to)paintShirt(to);if(gone)say(`Opened on a white shirt, because ${lost===art.length?'this art':'the black in this art'} wouldn't show on a black one. You can change it under Shirt.`)}
 async function pickInks(want,fresh){busy('Finding the inks');const r=await ask({t:'inks',want,removeBg:$('bg').checked,inside:$('bgin').checked});const seen={};
   if(fresh&&r.shade>SHADY){setMode('shaded');say('This art has soft shading, so it opened with halftones. For flat shapes, choose Solid colors.')}
-  S.shade=r.shade;S.inks=r.inks.map(dress);if(fresh&&S.mode==='solid'&&S.kind==='solid'&&S.bg)holes();for(const i of S.inks){seen[i.name]=(seen[i.name]||0)+1;if(seen[i.name]>1)i.name+=' '+seen[i.name]}
+  if(fresh)onShirt(r.inks);S.shade=r.shade;S.inks=r.inks.map(dress);if(fresh&&S.mode==='solid'&&S.kind==='solid'&&S.bg)holes();for(const i of S.inks){seen[i.name]=(seen[i.name]||0)+1;if(seen[i.name]>1)i.name+=' '+seen[i.name]}
   if(S.inks.length&&S.inks.every(i=>i.shirt))S.inks.forEach(i=>i.shirt=false);
   $('ub').checked=dark(S.shirt);S.tab='print';drawInks();await update(true)}
 
@@ -918,10 +984,15 @@ const wide=()=>inch('wi',1,24,11),high=()=>{if(S.img)$('hi').value=show(wide()*S
 const units=()=>{document.querySelectorAll('.u').forEach(e=>e.textContent=cm()?'cm':'inches');for(const i of['wi','hi']){$(i).step=cm()?.5:.25;$(i).min=cm()?2.5:1}};
 const halftone=()=>({lpi:val('lpi',15,75,45),angle:val('ang',0,90,22.5),shape:$('shape').value});
 const opts=()=>{const wi=wide(),ppi=S.img.width/wi;return{mode:S.mode,inks:S.inks.map(i=>({rgb:i.rgb,name:i.name,shirt:i.shirt,base:i.base})),removeBg:$('bg').checked,removeInside:$('bgin').checked,shirtRgb:S.shirt,speck:[0,.00012,.0005,.002][+$('speck').value]*ppi*ppi,widthIn:wi,underbase:$('ub').checked,chokePt:val('choke',0,6,1),trapPt:val('trap',0,4,.75)}};
-let ver=0,timer,redoNext=false;
-function update(redo){redoNext=redoNext||redo;clearTimeout(timer);notes();return new Promise(res=>{timer=setTimeout(async()=>{if(!S.img)return res();const v=++ver,r=redoNext;redoNext=false;busy('Separating');
-  try{const a=await ask({t:'sep',redo:r,opt:opts()});if(v!==ver)return res();S.sep={w:a.w,h:a.h,mode:a.mode};S.plates=a.plates;S.thin=null;if(S.tab!=='orig'&&S.tab!=='print'&&!S.plates.some(p=>key(p)===S.tab))S.tab='print';tabs();paint();busy('');mark();thinCheck(v)}
-  catch(e){busy('');say('Ran out of room working on this image. Try a smaller file.')}res()},60)})}
+let ver=0,timer,redoNext=false,working=false,after=[];
+// One separation at a time. Changes made while it runs are done together afterwards, with the newest settings, and every caller hears back.
+function update(redo){redoNext=redoNext||redo;clearTimeout(timer);notes();return new Promise(res=>{after.push(res);timer=setTimeout(work,60)})}
+async function work(){
+  clearTimeout(timer);if(working||!after.length)return;const who=after;after=[];if(!S.img){who.forEach(f=>f());return}
+  working=true;const v=++ver,r=redoNext,im=S.img;redoNext=false;busy('Separating');
+  try{const a=await ask({t:'sep',redo:r,opt:opts()});if(!after.length&&im===S.img){S.sep={w:a.w,h:a.h,mode:a.mode};S.plates=a.plates;S.thin=null;if(S.tab!=='orig'&&S.tab!=='print'&&!S.plates.some(p=>key(p)===S.tab))S.tab='print';tabs();paint();busy('');mark();thinCheck(v)}}
+  catch(e){busy('');say('Ran out of room working on this image. Try a smaller file.')}
+  working=false;if(after.length){after=[...who,...after];work()}else who.forEach(f=>f())}
 const key=p=>p.kind==='base'?'base':'i'+p.ink;
 const sheet=()=>$('paper').value?$('paper').value.split('x').map(Number):null;
 function notes(){
@@ -1004,18 +1075,20 @@ $('proof').onclick=()=>{shut();if(!S.sep)return;const {w,h}=S.sep,W=1600,H=Math.
 // ---- controls ----
 SHIRTS.forEach(([n,c])=>{const b=document.createElement('button');b.style.background=hex(c);b.title=n;b.setAttribute('aria-label',n+' shirt');b.onclick=()=>shirt(c);b._c=c;$('shirts').append(b)});
 {const l=document.createElement('label');l.title='Any color';l.innerHTML='<input type="color" value="#1c1d20" aria-label="Any shirt color">';l.firstChild.onchange=e=>shirt(rgb(e.target.value));$('shirts').append(l)}
-function shirt(c){paintShirt(c);
+function shirt(c){S.picked=true;paintShirt(c);
   if(S.img){S.inks.forEach(k=>{const d=dress(k.rgb);k.shirt=d.shirt;k.base=d.base});if(S.inks.length&&S.inks.every(i=>i.shirt))S.inks.forEach(i=>i.shirt=false);$('ub').checked=dark(c);drawInks();update(true)}}
 function paintShirt(c){S.shirt=c;const r=document.documentElement.style;r.setProperty('--shirt',hex(c));r.setProperty('--on-shirt',dark(c)?'#f2f3f3':'#17191b');[...$('shirts').querySelectorAll('button')].forEach(b=>b.setAttribute('aria-pressed',b._c.join()===c.join()))}
-shirt(S.shirt);
+paintShirt(S.shirt);
 $('mode').onclick=e=>{const v=e.target.dataset.v;if(!v)return;setMode(v);update(true)};
 $('count').onchange=()=>pickInks(+$('count').value);$('bg').onchange=$('bgin').onchange=()=>{$('bgin').disabled=!$('bg').checked;pickInks(+$('count').value)};
 $('add').onclick=()=>{const k=dress([255,255,255]);k.shirt=false;S.inks.push(k);drawInks();update(true)};
 $('wi').onchange=()=>{$('wi').value=long(wide());high();update(true)};
 $('hi').onchange=()=>{if(!S.img)return;$('wi').value=long(Math.min(24,Math.max(1,inch('hi',.25,60,11)*S.img.width/S.img.height)));high();update(true)};
 $('unit').onchange=()=>{const w=parseFloat($('wi').value)/(cm()?1:2.54)||11;$('wi').value=long(w);units();high();update(true)};
-$('trimx').onchange=async()=>{busy('Opening');await prepare();high();fit();await update(true);hist=[snap()];future=[];buttons()};
+$('trimx').onchange=async()=>{const me=opening=++turn;busy('Opening');hist=[];future=[];buttons();await prepare();if(me!==opening)return;high();fit();await update(true);if(me!==opening)return;hist=[snap()];buttons()};
 $('undo').onclick=()=>step(hist);$('redo').onclick=()=>step(future);
+// A number box always shows the number being used: blank goes back to the last one, too big or too small goes to the limit.
+document.addEventListener('change',e=>{const t=e.target;if(t.type==='number')inRange(t,hist.length&&JSON.parse(hist[hist.length-1]).f[t.id])},true);
 $('helpb').onclick=()=>$('help').showModal();$('helpx').onclick=()=>$('help').close();$('help').onclick=e=>{if(e.target===$('help'))$('help').close()};
 addEventListener('keydown',e=>{const t=e.target,typing=t.matches('input:not([type=checkbox]):not([type=color]),select,textarea'),k=e.key.toLowerCase();
   if(k==='escape'){shut();picking(false);return}if($('help').open)return;
@@ -1024,13 +1097,13 @@ addEventListener('keydown',e=>{const t=e.target,typing=t.matches('input:not([typ
   if(k==='p')go('print');else if(k==='o')go('orig');else if(k==='+'||k==='=')zoom(1.6);else if(k==='-')zoom(1/1.6);else if(k==='0'){fit();paint()}else if(/^[1-9]$/.test(k)&&S.plates[k-1])go(key(S.plates[k-1]))});
 $('speck').onchange=()=>update(true);for(const i of['choke','trap'])$(i).onchange=()=>update(false);$('ub').onchange=()=>{drawInks();update(false)};for(const i of['lpi','ang','shape'])$(i).onchange=()=>{notes();paint();mark()};$('thin').onchange=()=>update(false);for(const i of['copies','dpi','mir','job','paper'])$(i).addEventListener('change',()=>{notes();mark()});
 $('open').onclick=$('open2').onclick=()=>$('file').click();$('file').onchange=e=>{const f=e.target.files[0];if(f)load(f,f.name);e.target.value=''};
-$('sample').onclick=()=>{const b=atob(SAMPLE.split(',')[1]),u=Uint8Array.from(b,c=>c.charCodeAt(0));load(new Blob([u],{type:'image/png'}),'Graveyard Shift.png')};
+$('sample').onclick=()=>{const b=atob(SAMPLE.split(',')[1]),u=Uint8Array.from(b,c=>c.charCodeAt(0));const was=S.picked;if(!was)paintShirt(SHIRTS[0][1]);S.picked=true;load(new Blob([u],{type:'image/png'}),'Graveyard Shift.png').finally(()=>S.picked=was)}; // the sample is drawn for a black shirt
 addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)load(f,f.name)});
 addEventListener('paste',e=>{const f=[...e.clipboardData.files][0];if(f)load(f,f.name||'Pasted art.png')});
 // remember shop settings between jobs
 const KEEP=['paper','dpi','lpi','ang','shape','choke','trap','thin','mir','unit'];
 const keep=()=>{try{localStorage.setItem('burnready',JSON.stringify(Object.fromEntries(KEEP.map(i=>[i,$(i).type==='checkbox'?$(i).checked:$(i).value]))))}catch(_){}};
-try{const o=JSON.parse(localStorage.getItem('burnready')||'{}');for(const i of KEEP)if(i in o){if($(i).type==='checkbox')$(i).checked=!!o[i];else{const was=$(i).value;$(i).value=o[i];if(!$(i).value)$(i).value=was}}}catch(_){}
+try{const o=JSON.parse(localStorage.getItem('burnready')||'{}');for(const i of KEEP)if(i in o){if($(i).type==='checkbox')$(i).checked=!!o[i];else{const was=$(i).value;$(i).value=o[i];if(!$(i).value)$(i).value=was;if($(i).type==='number')inRange($(i),was)}}}catch(_){}
 for(const i of KEEP)$(i).addEventListener('change',keep);units();if(cm())$('wi').value=long(11);
 if(DEMO&&BUY){$('buy').href=BUY;$('buy').hidden=false}
 notes();
