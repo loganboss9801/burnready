@@ -130,7 +130,8 @@ function burnreadyEngine() {
       if (out.length >= 4) break; if (d(p.c, bg) < 14 || dE(whole(p.c), base) < 10 || out.some(q => d(q, p.c) < 18)) continue;
       let n = 0, mid = 0, rim = 0; const u = p.c.map((v, j) => v - bg[j]), L = u[0]*u[0] + u[1]*u[1] + u[2]*u[2];
       for (const q of pts) { const e = d(q.c, p.c); if (e < 9) n += q.n; else if (e < 16) rim += q.n; const t = ((q.c[0]-bg[0])*u[0] + (q.c[1]-bg[1])*u[1] + (q.c[2]-bg[2])*u[2]) / L; if (t > 0.35 && t < 0.65 && Math.hypot(...q.c.map((v, j) => v - bg[j] - t * u[j])) < 12) mid += q.n; }
-      if (n >= need && mid < n * 0.12 && rim < n * 0.2) out.push(p.c); // a real colour is a spike: little just around it, little halfway
+      const far = dE(whole(p.c), base) >= 24 && p.n >= need * 8; // a plain difference in hue or depth, more than paper or lighting ever drifts, counts even when a fade joins the two
+      if (n >= need && (far || mid < n * 0.12 && rim < n * 0.2)) out.push(p.c); // a real colour is a spike: little just around it, little halfway
     }
     return out;
   }
@@ -170,7 +171,7 @@ function burnreadyEngine() {
     return set.slice(fixed.length).map(c => ({ rgb: c.map(Math.round), lab: lab(...c.map(Math.round)).slice() }));
   }
 
-  function suggestInks(img, clear, want, bg) {
+  function suggestInks(img, clear, want, bg, shirt) {
     const { data, width: w, height: h } = img, bins = new Map();
     const step = Math.max(1, Math.floor(Math.sqrt(w * h / 700000)));
     let all = 0, flat = 0, grain = 0;
@@ -332,9 +333,21 @@ function burnreadyEngine() {
     }
     let off = 0, seen = 0; for (const p of every) { seen += p.flat; if (inks.every(o => dE(o.lab, p.lab) > 7) && !(noisy && bg && dE(lab(...bg), p.lab) < 14)) off += p.flat; } // JPEG halos around small art aren't shading
     let shade = seen > all * 0.3 ? off / seen : 0;
-    const blurry = noisy && w * h < 200000; // a tiny JPEG is too smeared to tell a fade from a soft edge
-    if (shade <= 0.3 && seen > all * 0.3 && !blurry && fading(every, inks, bg) > seen * 0.2) shade = 0.5;
-    if (shade > 0.3) { const e = blurry ? [] : ends(every, bg, want); if (e.length) inks = e; else if (base) inks = base; }
+    // In-between colours from JPEG cling to edges. In real shading they also sit out in the open, with calm surroundings on every side.
+    const open = () => {
+      const labs = inks.map(o => o.lab), hop = Math.max(2, step), around = [[8,0],[-8,0],[0,8],[0,-8],[6,6],[6,-6],[-6,6],[-6,-6],[4,0],[-4,0],[0,4],[0,-4]].map(([x, y]) => (y * w + x) * 4); let n = 0, k = 0;
+      for (let y = 8; y < h - 8; y += hop) for (let x = 8; x < w - 8; x += hop) {
+        const i = y * w + x; if (clear && clear[i]) continue; const p = i * 4, l = lab(data[p], data[p+1], data[p+2]); if (labs.some(q => dE(q, l) <= 7)) continue;
+        let m = 0; for (const q of [p - 4, p + 4, p - w * 4, p + w * 4]) m = Math.max(m, Math.abs(data[p]-data[q]), Math.abs(data[p+1]-data[q+1]), Math.abs(data[p+2]-data[q+2])); if (m > 20) continue;
+        n++; if (around.every(a => Math.abs(data[p]-data[p+a]) + Math.abs(data[p+1]-data[p+a+1]) + Math.abs(data[p+2]-data[p+a+2]) <= 90)) k++;
+      }
+      return n ? k / n : 0;
+    };
+    const calmly = noisy && shade > 0.12 ? open() : 0, real = calmly > 0.3, blurry = noisy && !real && w * h < 200000; // a tiny JPEG is too smeared to tell a fade from a soft edge
+    if (noisy && calmly < 0.2 || blurry && shade <= 0.3) shade = Math.min(shade, 0.2); else if (real) shade = Math.max(shade, 0.25);
+    if (shade <= 0.2 && seen > all * 0.3 && !blurry && fading(every, inks, bg) > seen * 0.2) shade = 0.5;
+    if (shade > 0.2) { // The shirt shows through where no dots print, so it is a free colour. That only works for fades into the background if the two match: white art on a black shirt needs white ink.
+      const e = blurry ? [] : ends(every, bg && shirt && dE(lab(...bg).slice(), lab(...shirt)) >= 16 ? null : bg, want); if (e.length) inks = e; else if (base) inks = base; }
     const res = inks.sort((a, b) => b.lab[0] - a.lab[0]).map(o => o.rgb); res.shade = shade;
     return res;
   }
@@ -345,7 +358,9 @@ function burnreadyEngine() {
   function separate(img, back, opt, small) {
     const { data, width: w, height: h } = img, n = w * h, inks = opt.inks, K = inks.length;
     // Enclosed background (the hole in an A) is shirt, unless one of the inks really is that colour (the white of an eye).
-    const inside = back.kind === 'solid' && (opt.removeInside || !inks.some(i => dE(lab(...i.rgb), lab(...back.bg)) < 10));
+    // In shaded art a very dark brown can stand in for black, so a near match will do when the shirt itself can't show the colour.
+    const reach = opt.mode === 'shaded' && opt.shirtRgb && back.bg && dE(lab(...opt.shirtRgb), lab(...back.bg)) >= 16 ? 25 : 10;
+    const inside = back.kind === 'solid' && (opt.removeInside || !inks.some(i => !(i.shirt && reach > 10) && dE(lab(...i.rgb), lab(...back.bg)) < reach));
     const pick = (b, im) => opt.removeBg === false && b.kind === 'solid' ? new Uint8Array(b.clear.length) : inside && b.everywhere ? enclosed(b, im) : opt.mode === 'shaded' && b.faint || b.clear;
     const clear = pick(back, img);
     function enclosed(b, im) {
@@ -517,6 +532,18 @@ function burnreadyEngine() {
   }
 
   // Shaded: each pixel becomes a mix of the two closest colours (inks or the shirt itself).
+  // Grain and JPEG noise much finer than a halftone dot only break the dots into crumbs that won't hold on a screen. Even it out, but never across an edge.
+  const NEAR = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1],[2,0],[-2,0],[0,2],[0,-2]];
+  function calm(data, w, h, clear) {
+    const out = new Uint8ClampedArray(data), at = NEAR.map(([x, y]) => y * w + x);
+    for (let y = 2; y < h - 2; y++) for (let x = 2, i = y * w + 2; x < w - 2; x++, i++) {
+      if (clear[i]) continue; const p = i * 4, r = data[p], g = data[p+1], b = data[p+2]; let R = r, G = g, B = b, m = 1;
+      for (let k = 0; k < 12; k++) { const j = i + at[k], q = j * 4, u = data[q], v = data[q+1], z = data[q+2]; if (Math.abs(u - r) + Math.abs(v - g) + Math.abs(z - b) > 75 || clear[j]) continue; R += u; G += v; B += z; m++; }
+      out[p] = R / m; out[p+1] = G / m; out[p+2] = B / m;
+    }
+    return out;
+  }
+
   function shaded(data, w, h, n, inks, K, clear, fringe, shirtRgb) {
     const cols = inks.map(i => i.rgb).concat([shirtRgb || [255,255,255]]), M = cols.length;
     const lut = new Int32Array(262144).fill(-1);
@@ -534,7 +561,7 @@ function burnreadyEngine() {
     };
     // Stack order: inks that sit on the underbase first, so the base is one clean dot.
     const order = inks.map((_, i) => i).sort((a, b) => (inks[b].base ? 1 : 0) - (inks[a].base ? 1 : 0) || a - b);
-    const cov = inks.map(() => new Uint8Array(n));
+    const cov = inks.map(() => new Uint8Array(n)); data = calm(data, w, h, clear);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x; if (clear[i]) continue;
       if (fringe && ((x>0&&clear[i-1]) || (x<w-1&&clear[i+1]) || (y>0&&clear[i-w]) || (y<h-1&&clear[i+w]))) continue;
