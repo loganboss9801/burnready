@@ -41,7 +41,7 @@ ol{list-style:none;margin:0;padding:0}
 .lid{width:46px;height:46px;border-radius:50%;position:relative;background:var(--c);box-shadow:inset 0 0 0 1px #0003,inset 0 0 0 5px color-mix(in srgb,var(--c) 82%,#000),inset 0 0 0 6px color-mix(in srgb,var(--c) 70%,#fff);cursor:pointer;grid-row:span 2}
 .lid input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.lid:focus-within{outline:2px solid var(--hot);outline-offset:2px}
 .ink input[type=text]{border-color:transparent;background:none;font-weight:600;padding:3px 5px;margin-left:-5px;width:100%}.ink input[type=text]:hover{border-color:#aeb5b9}.ink input[type=text]:focus{background:var(--field);border-color:#aeb5b9}
-.ink select{font-size:12.5px;padding:2px 4px;border-color:transparent;background:none;color:var(--soft);margin-left:-5px;grid-column:2/-1;justify-self:start;max-width:100%}.ink select:hover{border-color:#aeb5b9}
+.ink select{font-size:12.5px;padding:2px 4px;min-height:26px;border-color:transparent;background:none;color:var(--soft);margin-left:-5px;grid-column:2/-1;justify-self:start;max-width:100%}.ink select:hover{border-color:#aeb5b9}
 .ink .acts{display:flex}.ico{border:0;background:none;width:26px;height:26px;border-radius:5px;cursor:pointer;display:grid;place-items:center;color:var(--soft)}.ico:hover{background:#dfe4e6;color:var(--ink)}.ico[disabled]{opacity:.25;cursor:default}
 .ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .off .lid{opacity:.3}
@@ -279,11 +279,37 @@ function burnreadyEngine() {
         }
         return { n, core: n ? core / n : 0 };
       };
+      // Share of a colour's pixels that sit right beside some other ink. Smear hugs the lettering it came from; a real thin line stands alone.
+      const hugs = o => {
+        const at = i => lab(data[i*4], data[i*4+1], data[i*4+2]), back = lab(...bg), rest = inks.filter(q => q !== o); let n = 0, k = 0;
+        const other = i => { const l = at(i), e = Math.min(dE(l, o.lab), dE(l, back)); return rest.some(q => dE(l, q.lab) < e); };
+        if (!rest.length) return 0;
+        for (let y = 4; y < h - 4; y += step) for (let x = 4; x < w - 4; x += step) {
+          const i = y * w + x; if ((clear && clear[i]) || dE(at(i), o.lab) >= 14) continue; n++;
+          let hit = false; for (let d = 1; d <= 4 && !hit; d++) for (const g of [d, -d, d*w, -d*w, d*w+d, d*w-d, -d*w+d, -d*w-d]) if (other(i + g)) { hit = true; break; }
+          if (hit) k++;
+        }
+        return n ? k / n : 0;
+      };
+      // JPEG keeps brightness sharp but stores colour at half detail, so thin strokes soak up the background's hue.
+      // Beside them the background picks up some of theirs. Either way the brightness matches one of the two, the hue sits between them, and it never fills a patch.
+      const ycc = c => [0.299*c[0] + 0.587*c[1] + 0.114*c[2], -0.1687*c[0] - 0.3313*c[1] + 0.5*c[2], 0.5*c[0] - 0.4187*c[1] - 0.0813*c[2]];
+      const washed = o => {
+        if (!bg) return false; const O = ycc(o.rgb), G = ycc(bg);
+        const m = inks.find(q => { if (q === o) return false; const M = ycc(q.rgb); const atInk = Math.abs(M[0] - O[0]) < 14, atBack = Math.abs(G[0] - O[0]) < 22; if (!atInk && !atBack) return false;
+          const u = G[1]-M[1], v = G[2]-M[2], L = u*u + v*v; if (L < 200) return false; const t = ((O[1]-M[1])*u + (O[2]-M[2])*v) / L;
+          return t > 0.06 && t < (atInk ? 0.75 : 0.95) && Math.hypot(O[1]-M[1]-t*u, O[2]-M[2]-t*v) < (atInk ? 9 : 14); });
+        if (!m) return false; if (dE(m.lab, o.lab) < 14) return true;
+        const own = i => { const l = lab(data[i*4], data[i*4+1], data[i*4+2]), e = dE(l, o.lab); return e < 14 && e < dE(l, m.lab); }; let n = 0, solid = 0;
+        for (let y = 2; y < h - 2; y += step) for (let x = 2; x < w - 2; x += step) { const i = y * w + x; if ((clear && clear[i]) || !own(i)) continue; n++; let all = true; for (let b = -2; b <= 2 && all; b++) for (let a = -2; a <= 2; a++) if (!own(i + b*w + a)) { all = false; break; } if (all) solid++; }
+        return solid < n * 0.02;
+      };
       const fringe = () => {
+        for (const o of inks.slice()) if (inks.length > 1 && washed(o)) inks = inks.filter(q => q !== o);
         for (const o of inks) o.body = o.body || body(o.lab);
         for (const o of inks.slice().sort((a, b) => a.body.n - b.body.n)) {
           if (inks.length < 2 || o.body.core > 0.13) continue;
-          if (o.body.n < all * 0.002 || inks.some(q => q !== o && q.body.n > o.body.n * 1.5 && dE(q.lab, o.lab) < 36)) inks = inks.filter(q => q !== o);
+          if (o.body.n < all * 0.002 || inks.some(q => q !== o && q.body.n > o.body.n * 1.5 && dE(q.lab, o.lab) < 36) || bg && dE(lab(...bg), o.lab) < 42 && hugs(o) > 0.85) inks = inks.filter(q => q !== o);
         }
       };
       const prune = () => {
@@ -365,7 +391,7 @@ function burnreadyEngine() {
       const q = cols[l], a = data[i*4]-q[0], b = data[i*4+1]-q[1], d = data[i*4+2]-q[2];
       sure[i] = c >= 5 && a*a + b*b + d*d < 60*60 ? 1 : 0;
     }
-    const seen = [];
+    const seen = [], noisy = bg && grainy(data, w, h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x; if (sure[i]) { out[i] = first[i]; continue; }
       seen.length = 0;
@@ -378,6 +404,8 @@ function burnreadyEngine() {
         const ex = A[0]+t*ux-r, ey = A[1]+t*uy-g, ez = A[2]+t*uz-b, e = ex*ex+ey*ey+ez*ez;
         if (e < bd) { bd = e; pick = t < 0.5 ? seen[p] : seen[q]; }
       }
+      // JPEG smear beside lettering matches no ink and no blend. If it is nearer the background than its ink, it is background.
+      if (noisy && bd === 34*34 && pick !== BG && seen.includes(BG)) { const q = cols[pick]; if ((r-bg[0])**2 + (g-bg[1])**2 + (b-bg[2])**2 < (r-q[0])**2 + (g-q[1])**2 + (b-q[2])**2) pick = BG; }
       out[i] = pick;
     }
     }
@@ -826,9 +854,13 @@ async function prepare(){const{im,W,H,vec,box}=S.src,[x,y,cw,ch]=box&&$('trimx')
   let small=null;if(!vec&&s>1&&cw>7&&ch>7){const o=document.createElement('canvas');o.width=cw;o.height=ch;const q=o.getContext('2d',{willReadFrequently:true});q.drawImage(im,-x,-y);const z=q.getImageData(0,0,cw,ch);small={data:z.data,width:cw,height:ch}}
   S.srcW=vec?0:cw;const w=Math.max(8,Math.round(cw*s)),h=Math.max(8,Math.round(ch*s)),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,-x*w/cw,-y*h/ch,W*w/cw,H*h/ch);
   const d=g.getImageData(0,0,w,h);S.img={data:d.data,width:w,height:h};S.pic=c;const r=await ask({t:'img',img:S.img,small});S.kind=r.kind;S.bg=r.bg}
+// Says what to do about a file the browser can't show.
+const cant=name=>{const e=(/\.([a-z0-9]+)$/i.exec(name||'')||[])[1]||'',k={psd:'Photoshop',psb:'Photoshop',ai:'Illustrator',eps:'EPS',pdf:'PDF',cdr:'CorelDRAW',afdesign:'Affinity',xcf:'GIMP',tif:'TIFF',tiff:'TIFF',heic:'iPhone photo',heif:'iPhone photo'}[e.toLowerCase()];return k?`Burnready can't open ${k} files here. Export the art as a PNG at print size and open that.`:''};
+// A PNG always ends with an IEND block. Without one the download or copy stopped early, and the browser quietly leaves the rest blank.
+const cutOff=async b=>{if(b.type!=='image/png')return false;const t=new Uint8Array(await b.slice(-65536).arrayBuffer());for(let i=t.length-4;i>=0;i--)if(t[i]===73&&t[i+1]===69&&t[i+2]===78&&t[i+3]===68)return false;return true};
 async function load(blob,name,job){
   if(!job&&/\.burnready$/i.test(name||''))return openJob(blob);
-  if(!blob||!/^image\//.test(blob.type||'')){say('That file isn\'t an image Burnready can read. Export it as a PNG and try again.');return}
+  if(!blob||!/^image\//.test(blob.type||'')){say(cant(name)||'That file isn\'t an image Burnready can read. Export it as a PNG and try again.');return}
   busy('Opening');const url=URL.createObjectURL(await sized(blob));
   try{
     const im=new Image();await new Promise((a,b)=>{im.onload=a;im.onerror=b;im.src=url});
@@ -839,8 +871,9 @@ async function load(blob,name,job){
     $('bgrow').hidden=$('inrow').hidden=S.kind!=='solid';$('bg').checked=true;$('bgin').checked=false;$('bgin').disabled=false;$('count').value='0';
     document.body.classList.remove('empty');for(const i of['proof','export','sheetb','pngs','jobf'])$(i).disabled=false;
     fit();if(job){restore(job.set);S.tab='print';await update(true)}else{high();setMode('solid');await pickInks(0,true)}
+    if(!job){if(!S.plates.length)say(S.kind==='transparent'?'This file is empty: every part of it is see-through.':'This file is all one color, so it was taken for the background. If that is the design, untick "Remove the background".');else if(await cutOff(blob))say('This PNG looks cut off, so part of the art may be missing. Try copying or exporting it again.')}
     hist=[snap()];buttons();return true
-  }catch(e){busy('');say('Couldn\'t open that image. It may be damaged; try exporting it again as a PNG.')}finally{URL.revokeObjectURL(url)}
+  }catch(e){busy('');say(cant(name)||'Couldn\'t open that image. It may be damaged; try exporting it again as a PNG.')}finally{URL.revokeObjectURL(url)}
 }
 // ---- undo, and job files ----
 const FIELDS=['wi','hi','unit','ub','choke','trap','speck','thin','lpi','ang','shape','job','paper','copies','dpi','mir','bg','bgin','count'];let hist=[],future=[];
@@ -916,7 +949,7 @@ function cover(p,w,h,fy,fx0,st,n,o){o.fill(0);if(fy<-.5||fy>h-.5)return;const y=
 function draw(W,H,vx,vy,st,film,ss){ // vx,vy = artwork pixel at the canvas corner, st = artwork px per canvas px
   const {w,h}=S.sep,out=new ImageData(W,H),D=out.data,o=opts(),ppi=w/o.widthIn,ht={...halftone(),ppi},cell=ppi/ht.lpi/st,dots=S.sep.mode==='shaded'&&(film?cell>=2.5:cell>=6);
   const reach=Math.ceil(Math.max(o.chokePt/72*ppi,o.trapPt/72*ppi,1))+1;S.k=127/(reach+2);
-  const P=film?S.plates.filter(p=>key(p)===film):S.plates.filter(p=>p.kind==='base'||!S.inks[p.ink].hide),inks=P.filter(p=>p.kind==='ink').reverse(),base=film?null:P.find(p=>p.kind==='base'),rows=new Map(P.map(p=>[p,new Float32Array(W)])),bin=new Uint8Array(W*2);
+  const all=S.plates.filter(p=>p.kind==='base'||S.inks[p.ink]),P=film?all.filter(p=>key(p)===film):all.filter(p=>p.kind==='base'||!S.inks[p.ink].hide),inks=P.filter(p=>p.kind==='ink').reverse(),base=film?null:P.find(p=>p.kind==='base'),rows=new Map(P.map(p=>[p,new Float32Array(W)])),bin=new Uint8Array(W*2);
   const eat=(p,y)=>{const r=rows.get(p);if(!dots)return cover(p,w,h,vy+(y+.5)*st-.5,vx+.5*st-.5,st,W,r);r.fill(0);for(let q=0;q<2;q++){E.renderRow(p,w,h,vy+(y+.25+q*.5)*st-.5,vx+.25*st-.5,st/2,W*2,bin,ht);for(let i=0;i<W;i++)r[i]+=(bin[i*2]+bin[i*2+1])/4}};
   const sh=film?[255,255,255]:S.shirt,hot=film&&S.thin&&P.length&&P[0].kind==='ink'&&P[0].label;
   for(let y=0,q=0;y<H;y++){for(const p of P)eat(p,y);
