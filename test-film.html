@@ -138,6 +138,32 @@ function burnreadyEngine() {
   }
 
   // Returns inks light to dark. The array also carries .shade: the share of the art that no flat ink matches (gradients, photos).
+  // How much of the art is a fade that got split into steps: an ink between two others, with the shades on both sides of it filled in too.
+  function fading(every, inks, bg) {
+    const near = (l, r) => { let n = 0; for (const p of every) if (dE(p.lab, l) < r) n += p.flat; return n; }, all = inks.map(o => o.rgb); if (bg) all.push(bg); let sum = 0;
+    for (const o of inks) {
+      const own = near(o.lab, 4), full = q => near(lab(...o.rgb.map((v, j) => Math.round((v + q[j]) / 2))), 4) > own * 0.3;
+      const next = all.filter(q => q !== o.rgb).sort((a, b) => dE(lab(...a), o.lab) - dE(lab(...b), o.lab)).slice(0, 4);
+      if (own && next.some((a, i) => next.some((b, j) => j > i && offLine(o.rgb, a, b) < 18 && full(a) && full(b)))) for (const p of every) { const e = dE(p.lab, o.lab); if (inks.every(q => q === o || dE(q.lab, p.lab) >= e)) sum += p.flat; }
+    }
+    return sum;
+  }
+
+  // Inks for shaded art. Dots mix any two inks, or an ink and the shirt, so look for the few colours whose mixes cover everything: the two ends of a fade, not its middle.
+  function ends(every, bg, want) {
+    const grid = new Map(); let all = 0; for (const p of every) { if (!p.flat) continue; all += p.flat; const k = p.rgb.map(v => v >> 4).join(); let c = grid.get(k); if (!c) grid.set(k, c = { n: 0, s: [0,0,0] }); c.n += p.flat; for (let j = 0; j < 3; j++) c.s[j] += p.rgb[j] * p.flat; }
+    const pts = [...grid.values()].map(c => ({ n: c.n, c: c.s.map(v => v / c.n) })).sort((a, b) => b.n - a.n).slice(0, 700); if (!pts.length) return [];
+    const some = pts.filter(p => p.n > all * 0.0004).slice(0, 260), seg = (p, a, b) => { const x = b[0]-a[0], y = b[1]-a[1], z = b[2]-a[2], L = x*x + y*y + z*z; let t = L < 1 ? 0 : ((p[0]-a[0])*x + (p[1]-a[1])*y + (p[2]-a[2])*z) / L; t = t < 0 ? 0 : t > 1 ? 1 : t; const X = a[0]+t*x-p[0], Y = a[1]+t*y-p[1], Z = a[2]+t*z-p[2]; return Math.min(6400, X*X + Y*Y + Z*Z); };
+    const cost = set => { const e = new Float64Array(pts.length); for (let i = 0; i < pts.length; i++) { let m = 6400; for (let a = 0; a < set.length; a++) for (let b = a; b < set.length; b++) { const v = seg(pts[i].c, set[a], set[b]); if (v < m) m = v; } e[i] = m; } return e; };
+    const best = (set, e) => { let bi = null, bv = Infinity; for (const q of some) { let v = 0; for (let i = 0; i < pts.length && v < bv; i++) { let m = e[i]; if (m > 4) { m = Math.min(m, seg(pts[i].c, q.c, q.c)); for (const a of set) { const u = seg(pts[i].c, a, q.c); if (u < m) m = u; } } v += m * pts[i].n; } if (v < bv) { bv = v; bi = q.c; } } return [bi, bv / all]; };
+    const fixed = bg ? [bg] : []; let set = fixed.slice(), e = cost(set), now = Infinity; const most = want || 6;
+    while (set.length - fixed.length < most) {
+      const [q, v] = best(set, e); if (!q || !want && set.length > fixed.length && (now < 20 || v > now * 0.85)) break; set.push(q); now = v; e = cost(set);
+      for (let i = fixed.length; i < set.length - 1; i++) { const rest = set.filter((_, j) => j !== i), [b, u] = best(rest, cost(rest)); if (b && u < now * 0.98) { set[i] = b; now = u; } } e = cost(set);
+    }
+    return set.slice(fixed.length).map(c => ({ rgb: c.map(Math.round), lab: lab(...c.map(Math.round)).slice() }));
+  }
+
   function suggestInks(img, clear, want, bg) {
     const { data, width: w, height: h } = img, bins = new Map();
     const step = Math.max(1, Math.floor(Math.sqrt(w * h / 700000)));
@@ -299,8 +325,10 @@ function burnreadyEngine() {
       noisy = jpeg;
     }
     let off = 0, seen = 0; for (const p of every) { seen += p.flat; if (inks.every(o => dE(o.lab, p.lab) > 7) && !(noisy && bg && dE(lab(...bg), p.lab) < 14)) off += p.flat; } // JPEG halos around small art aren't shading
-    const shade = seen > all * 0.3 ? off / seen : 0;
-    if (base && shade > 0.3) inks = base; // shaded art mixes its in-between colours from dots, so extra screens add little
+    let shade = seen > all * 0.3 ? off / seen : 0;
+    const blurry = noisy && w * h < 200000; // a tiny JPEG is too smeared to tell a fade from a soft edge
+    if (shade <= 0.3 && seen > all * 0.3 && !blurry && fading(every, inks, bg) > seen * 0.2) shade = 0.5;
+    if (shade > 0.3) { const e = blurry ? [] : ends(every, bg, want); if (e.length) inks = e; else if (base) inks = base; }
     const res = inks.sort((a, b) => b.lab[0] - a.lab[0]).map(o => o.rgb); res.shade = shade;
     return res;
   }
