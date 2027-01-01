@@ -759,6 +759,13 @@ function burnreadyEngine() {
   function coverage(plates, sep, widthIn) {
     return plates.map(p => { if (p.d) { const b = plateBitmap(p, sep, widthIn, Math.min(150, Math.round(2000 / widthIn)), null, false); return b.black / (b.W * b.H); } let t = 0; for (let i = 0; i < p.hi.length; i++) t += Math.max(0, p.hi[i] - p.lo[i]); return t / 255 / p.hi.length; });
   }
+  // ---------- ink use ----------
+  // Most ink each mesh can hold, in ml per square meter: [threads per inch, ml]. From the SEFAR PET 1500 list, one common thread per count.
+  const MESH_ML = [[83, 73], [110, 53], [123, 46], [137, 38], [156, 30], [180, 28], [195, 27], [230, 23], [255, 20], [280, 17], [305, 14], [355, 12]];
+  const isWhite = c => Math.min(...c) > 225, inkMl = (sqIn, mesh) => sqIn * 0.00064516 * MESH_ML.reduce((a, b) => Math.abs(b[0] - mesh) < Math.abs(a[0] - mesh) ? b : a)[1];
+  // White plastisol is heavier than colours: about 1.4 g per ml against 1.2.
+  const inkGrams = (sqIn, mesh, rgb) => inkMl(sqIn, mesh) * (isWhite(rgb) ? 1.4 : 1.2);
+
   // One letter or A4 page for the press: picture, order, ink colours, printed area, and blanks to fill in by hand.
   // o: {job, shirt:{name,rgb}, widthIn, heightIn, metric, a4, copies, mode, halftone, choke, trap, date, jpeg, jw, jh, rows:[{name,rgb,cover,base}]}
   function jobSheet(o) {
@@ -773,11 +780,13 @@ function burnreadyEngine() {
     if (o.mode === 'shaded') facts.push(['Halftone', `${o.halftone.lpi} lpi at ${o.halftone.angle} degrees`], ['Mesh to start with', `${Math.round(o.halftone.lpi * 4 / 5) * 5} to ${o.halftone.lpi * 5}`]); else facts.push(['Trap', `${o.trap} pt`]);
     if (o.rows.some(r => r.base)) facts.push(['Underbase choke', `${o.choke} pt`]); if (o.copies > 1) facts.push(['Copies on each film', String(o.copies)]);
     facts.forEach(([a, b], i) => { const y = top - 9 - i * 29; text(L + box + 24, y, a, 9, false, soft); text(L + box + 24, y - 12.5, cut(b, 11.5, R - L - box - 24, true), 11.5, true); });
-    let y = top - Math.max(ih, facts.length * 29) - 34; const X = [L, L + 20, L + 206, L + 306, L + 366, L + 446], rh = Math.min(30, (y - 150) / (o.rows.length + 1));
-    ['', 'Print order', 'Printed area', 'Mesh', 'Squeegee', 'Flash'].forEach((t, i) => { if (t) text(i === 1 ? L : X[i], y, t, 9, true); }); line(y - 7, 1.2); y -= 7;
+    let y = top - Math.max(ih, facts.length * 29) - 34; const X = [L, L + 20, L + 206, L + 276, L + 360, L + 416, L + 476], rh = Math.min(30, (y - 166) / (o.rows.length + 1));
+    ['', 'Print order', 'Printed area', 'Ink, 100 prints', 'Mesh', 'Squeegee', 'Flash'].forEach((t, i) => { if (t) text(i === 1 ? L : X[i], y, t, 9, true); }); line(y - 7, 1.2); y -= 7;
+    const shade = o.mode === 'shaded', meshOf = r => shade ? o.halftone.lpi * 4.5 : isWhite(r.rgb) ? 110 : 156, wt = g => g < 10 ? g.toFixed(1) + ' g' : g < 1000 ? Math.round(g) + ' g' : (g / 1000).toFixed(2) + ' kg';
     o.rows.forEach((r, i) => { const m = y - rh / 2 - 4; text(L, m, String(i + 1), 11, true); c += `${col(r.rgb)} rg 0.4 0.42 0.44 RG 0.6 w ${F(X[1])} ${F(m - 4)} 16 16 re B\n`; text(X[1] + 24, m, cut(r.name, 11, 104, true), 11, true); text(X[1] + 130, m, '#' + r.rgb.map(v => v.toString(16).padStart(2, '0')).join(''), 9, false, soft);
-      const A = r.cover * o.widthIn * o.heightIn * (o.copies || 1); text(X[2], m, o.metric ? `${(A * 6.4516).toFixed(0)} sq cm` : `${A.toFixed(A < 10 ? 1 : 0)} sq in`, 11); for (const j of [3, 4, 5]) c += `0.6 0.63 0.65 RG 0.5 w ${F(X[j])} ${F(m - 3)} m ${F(Math.min(R, X[j] + (j === 5 ? 82 : 52)))} ${F(m - 3)} l S\n`; y -= rh; line(y); });
-    y -= 26; text(L, y, 'Notes', 9, true); for (let i = 0; i < 4 && y - 24 * (i + 1) > 46; i++) line(y - 24 * (i + 1));
+      const A = r.cover * o.widthIn * o.heightIn * (o.copies || 1); text(X[2], m, o.metric ? `${(A * 6.4516).toFixed(0)} sq cm` : `${A.toFixed(A < 10 ? 1 : 0)} sq in`, 11); text(X[3], m, wt(inkGrams(A, meshOf(r), r.rgb) * 100), 11); for (const j of [4, 5, 6]) c += `0.6 0.63 0.65 RG 0.5 w ${F(X[j])} ${F(m - 3)} m ${F(Math.min(R, X[j] + (j === 6 ? 52 : 46)))} ${F(m - 3)} l S\n`; y -= rh; line(y); });
+    y -= 13; text(L, y, `Ink is an estimate for plastisol at ${shade ? 'about ' + Math.round(o.halftone.lpi * 4.5 / 5) * 5 + ' mesh' : '156 mesh, or 110 for white'}. Add 20% or more for waste.`, 8, false, soft);
+    y -= 25; text(L, y, 'Notes', 9, true); for (let i = 0; i < 4 && y - 24 * (i + 1) > 46; i++) line(y - 24 * (i + 1));
     text(L, 28, 'Made with Burnready. Colors on screen are a guide: match inks to a printed swatch.', 8, false, soft);
     const obj = (id, body, stream) => { offs[id] = len; put(`${id} 0 obj\n`); if (stream) { put(body.replace('>>', `/Length ${stream.length} >>`) + '\nstream\n'); put(stream); put('\nendstream'); } else put(body); put('\nendobj\n'); };
     put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
@@ -809,7 +818,7 @@ function burnreadyEngine() {
     return { map, inks: out };
   }
 
-  return { layout, filmsPng, zip, coverage, jobSheet, thinSpots, SHIRT, lab, dE, nameOf, findBackground, suggestInks, separate, makePlates, renderRow, plateBitmap, fitPaper, filmsPdf };
+  return { layout, filmsPng, zip, coverage, jobSheet, MESH_ML, isWhite, inkMl, inkGrams, thinSpots, SHIRT, lab, dE, nameOf, findBackground, suggestInks, separate, makePlates, renderRow, plateBitmap, fitPaper, filmsPdf };
 }
 
 </script>
