@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Burnready demo</title>
+<title>Burnready demo: free color separations for screen printing</title><meta name="description" content="Free color separation demo for screen printers. Drop in artwork and see every film. Runs in your browser, no signup."><link rel="canonical" href="https://loganboss9801.github.io/burnready/demo.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%231c1d20%27/%3E%3Cg fill=%27none%27 stroke=%27%23f6b52c%27 stroke-width=%273%27%3E%3Cpath d=%27M16 4v24M4 16h24%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%277%27/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root{--ink:#17191b;--soft:#565c61;--line:#cfd4d7;--panel:#f4f6f6;--field:#fff;--hot:#d63a16;--hot-d:#b52e0f;--ok:#17685f;--shirt:#1c1d20;--on-shirt:#f2f3f3}
@@ -47,11 +47,20 @@ ol{list-style:none;margin:0;padding:0}
 .off .lid{opacity:.3}
 main{grid-area:stage;position:relative;background:var(--shirt);color:var(--on-shirt);overflow:hidden;display:flex;flex-direction:column;transition:background .2s;min-width:0}
 main.film{background:#fff;color:#17191b}
-.tabs{display:flex;gap:4px;padding:10px 12px;overflow-x:auto;flex:none;scrollbar-width:thin}
-.tabs button{border:1px solid transparent;background:none;color:inherit;border-radius:6px;padding:5px 11px;cursor:pointer;white-space:nowrap;font-weight:600;display:flex;gap:7px;align-items:center}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;padding:10px 12px;flex:none;max-height:40%;overflow-y:auto;scrollbar-width:thin}
+.tabs button{border:1px solid transparent;background:none;color:inherit;border-radius:6px;padding:5px 10px;cursor:pointer;white-space:nowrap;font-weight:600;display:flex;gap:7px;align-items:center}
 .tabs button:hover{border-color:currentColor}.tabs button[aria-selected=true]{background:var(--on-shirt);color:var(--shirt)}main.film .tabs button[aria-selected=true]{background:#17191b;color:#fff}
 .tabs i{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1px #8888}
 #view{flex:1;min-height:0;position:relative}canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+.ico.big{width:34px;height:34px;border:1px solid #aeb5b9;border-radius:6px;background:var(--field);color:var(--ink)}.pair{display:flex;gap:6px}
+.menu{position:relative}.pop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--field);border:1px solid #aeb5b9;border-radius:8px;box-shadow:0 10px 30px #0003;padding:6px;width:290px}
+.pop button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:5px;padding:8px 10px;cursor:pointer;font-weight:600}.pop button:hover:not([disabled]){background:#e9edee}.pop button[disabled]{opacity:.45;cursor:default}.pop small{display:block;font-weight:400;color:var(--soft);font-size:12.5px}
+.link{border:0;background:none;padding:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer;color:inherit;font-weight:600}
+#tip{position:absolute;left:12px;bottom:12px;right:190px;pointer-events:none;font-weight:600;font-size:13px}#tip span{display:inline-block;background:var(--field);color:var(--ink);border:1px solid #aeb5b9;border-radius:6px;padding:6px 11px}#busy{z-index:2}
+body.picking canvas{cursor:crosshair}
+dialog{border:1px solid #aeb5b9;border-radius:10px;padding:0;width:min(720px,94vw);max-height:88vh;color:var(--ink);background:var(--field);box-shadow:0 20px 60px #0006}dialog::backdrop{background:#17191b99}
+dialog .in{padding:22px 26px 26px}dialog h1{font-size:22px;letter-spacing:-.02em;margin:0 0 14px;display:flex;justify-content:space-between;align-items:center}dialog h1 .btn{font-size:14px;letter-spacing:0}dialog h2{margin:20px 0 6px;font-size:15px}dialog p,dialog ul,dialog .steps{margin:0 0 8px;max-width:68ch}dialog ul,dialog .steps{padding-left:20px}dialog .steps{list-style:decimal}dialog li{margin:4px 0}
+dialog table{border-collapse:collapse}dialog td{padding:4px 18px 4px 0;vertical-align:top}kbd{font:600 12px/1 ui-monospace,Menlo,Consolas,monospace;border:1px solid #aeb5b9;border-bottom-width:2px;border-radius:4px;padding:3px 6px;background:var(--panel);white-space:nowrap}
 .zoom{position:absolute;right:12px;bottom:12px;display:flex;background:var(--field);color:var(--ink);border:1px solid #aeb5b9;border-radius:6px;overflow:hidden}.zoom button{border:0;background:none;padding:6px 11px;cursor:pointer;font-weight:600}.zoom button+button{border-left:1px solid var(--line)}.zoom button:hover{background:#e9edee}
 #busy{position:absolute;left:12px;bottom:12px;background:var(--ink);color:#fff;border-radius:6px;padding:6px 12px;font-weight:600;opacity:0;transition:opacity .2s}#busy.on{opacity:1}
 #drop{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:24px;background:var(--shirt)}
@@ -62,17 +71,20 @@ body.drag main::after{content:"Drop to open";position:absolute;inset:10px;border
 #say{position:absolute;left:50%;top:60px;transform:translateX(-50%);background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 20px #0003;border-radius:8px;padding:10px 16px;max-width:min(460px,90%);font-weight:600}
 #say[hidden]{display:none}
 [hidden]{display:none!important}
-@media(max-width:980px){body{height:auto;grid-template:auto 62vh auto auto/1fr;grid-template-areas:"top" "stage" "inks" "set"}header{padding:8px 12px;flex-wrap:wrap}header .file{order:9;flex-basis:100%}#inks,#set{border:0;border-top:1px solid var(--line)}}
+@media(max-width:980px){body{height:auto;grid-template:auto 62vh auto auto/1fr;grid-template-areas:"top" "stage" "inks" "set"}header{padding:8px 12px;flex-wrap:wrap;position:relative}.menu{position:static}.pop{left:12px;right:12px;width:auto;max-width:360px}#tip{right:12px;bottom:56px}header .file{order:9;flex-basis:100%}#inks,#set{border:0;border-top:1px solid var(--line)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body class="empty">
 <header>
   <div class="logo"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#d63a16" stroke-width="2.2" aria-hidden="true"><path d="M11 1v20M1 11h20"/><circle cx="11" cy="11" r="6"/></svg>Burnready demo</div>
-  <button class="btn" id="open">Open artwork</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif,image/bmp" hidden>
+  <button class="btn" id="open">Open</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif,image/bmp,.burnready" hidden>
+  <div class="pair"><button class="ico big" id="undo" title="Undo" aria-label="Undo" disabled><svg viewBox="0 0 16 16"><path d="M6 3L2.5 6.5 6 10M2.5 6.5H10a3.5 3.5 0 010 7H7"/></svg></button><button class="ico big" id="redo" title="Redo" aria-label="Redo" disabled><svg viewBox="0 0 16 16"><path d="M10 3l3.5 3.5L10 10M13.5 6.5H6a3.5 3.5 0 000 7h3"/></svg></button></div>
   <div class="file" id="fname"></div>
   <a class="btn" id="buy" target="_blank" rel="noopener" hidden>Buy the full version</a>
-  <button class="btn" id="proof" disabled>Save proof</button>
+  <button class="btn" id="helpb">Help</button>
+  <div class="menu"><button class="btn" id="more" aria-haspopup="true" aria-expanded="false" aria-controls="pop">Save other</button>
+    <div class="pop" id="pop" hidden><button id="proof" disabled>Customer proof<small>A picture of the finished print</small></button><button id="sheetb" disabled>Job sheet<small>One page for the press: order, colors, areas</small></button><button id="pngs" disabled>Films as PNG files<small>For a RIP or another program</small></button><button id="jobf" disabled>Job file<small>Reopen this job later with every setting</small></button></div></div>
   <button class="btn go" id="export" disabled>Save films</button>
 </header>
 <aside id="inks" aria-label="Inks">
@@ -84,19 +96,21 @@ body.drag main::after{content:"Drop to open";position:absolute;inset:10px;border
     <div class="row" id="inrow"><label for="bgin">Also inside the artwork</label><input type="checkbox" id="bgin"></div></section>
   <section><h2>Inks, in print order</h2>
     <div class="row"><label for="count">Number of inks</label><select id="count"><option value="0">Auto</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
-    <ol id="list"></ol><p><button class="btn" id="add">Add an ink</button></p></section>
+    <ol id="list"></ol><p class="pair"><button class="btn" id="add">Add an ink</button><button class="btn" id="pick">Pick from art</button></p></section>
 </aside>
 <main id="stage">
   <div class="tabs" role="tablist" id="tabs"></div>
-  <div id="view"><canvas id="cv" aria-label="Print preview"></canvas><div class="zoom"><button id="zo" aria-label="Zoom out">−</button><button id="zf">Fit</button><button id="zi" aria-label="Zoom in">+</button></div><div id="busy" role="status"></div></div>
-  <div id="drop"><h1>Drop your artwork here</h1><p>PNG, JPG, WebP or SVG. It stays on this computer: nothing is uploaded, and this page works with the internet off.</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn go" id="open2">Choose a file</button><button class="btn" id="sample">Try the sample</button></div></div>
+  <div id="view"><canvas id="cv" aria-label="Print preview"></canvas><div class="zoom"><button id="zo" aria-label="Zoom out">−</button><button id="zf">Fit</button><button id="zi" aria-label="Zoom in">+</button></div><div id="tip" hidden><span></span></div><div id="busy" role="status"></div></div>
+  <div id="drop"><h1>Drop your artwork here</h1><p>PNG, JPG, WebP or SVG, or a saved job. It stays on this computer: nothing is uploaded, and this page works with the internet off.</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn go" id="open2">Choose a file</button><button class="btn" id="sample">Try the sample</button></div></div>
   <div id="say" role="alert" hidden></div>
 </main>
 <aside id="set" aria-label="Film settings">
   <section><h2>Print size</h2>
-    <div class="row"><label for="wi">Width, inches</label><input type="number" id="wi" min="1" max="24" step="0.25" value="11"></div>
-    <div class="row"><label for="hi">Height, inches</label><input type="number" id="hi" min="1" max="40" step="0.25"></div>
-    <p class="hint" id="res"></p><p class="warn" id="reswarn" hidden></p></section>
+    <div class="row"><label for="unit">Measure in</label><select id="unit"><option value="in">Inches</option><option value="cm">Centimeters</option></select></div>
+    <div class="row"><label for="wi">Width, <span class="u">inches</span></label><input type="number" id="wi" min="1" step="0.25" value="11"></div>
+    <div class="row"><label for="hi">Height, <span class="u">inches</span></label><input type="number" id="hi" min="1" step="0.25"></div>
+    <div class="row" id="trimrow" hidden><label for="trimx">Trim empty edges</label><input type="checkbox" id="trimx" checked></div>
+    <p class="hint" id="trimhint" hidden>Your file has empty space around the art. It's trimmed, so the size above is the print itself.</p><p class="hint" id="res"></p><p class="warn" id="reswarn" hidden></p></section>
   <section><h2>Underbase</h2>
     <div class="row"><label for="ub">Print a white underbase</label><input type="checkbox" id="ub"></div>
     <div class="row"><label for="choke">Choke, points</label><input type="number" id="choke" min="0" max="6" step="0.25" value="1"></div>
@@ -104,18 +118,26 @@ body.drag main::after{content:"Drop to open";position:absolute;inset:10px;border
   <section id="solidset"><h2>Edges</h2>
     <div class="row"><label for="trap">Trap, points</label><input type="number" id="trap" min="0" max="4" step="0.25" value="0.75"></div>
     <p class="hint">Tucks each ink under the ones printed after it, so small misregistration doesn't leave gaps.</p>
-    <div class="row"><label for="speck">Remove specks</label><select id="speck"><option value="0">Off</option><option value="1" selected>Small</option><option value="2">Medium</option><option value="3">Large</option></select></div></section>
+    <div class="row"><label for="speck">Remove specks</label><select id="speck"><option value="0">Off</option><option value="1" selected>Small</option><option value="2">Medium</option><option value="3">Large</option></select></div>
+    <div class="row"><label for="thin">Warn about lines thinner than</label><select id="thin"><option value="0">Off</option><option value="0.5">0.5 pt</option><option value="1" selected>1 pt</option><option value="1.5">1.5 pt</option><option value="2">2 pt</option></select></div><p class="warn" id="thinwarn" hidden></p></section>
   <section id="halfset" hidden><h2>Halftone</h2>
     <div class="row"><label for="lpi">Lines per inch</label><input type="number" id="lpi" min="15" max="75" step="1" value="45"></div>
     <div class="row"><label for="ang">Angle, degrees</label><input type="number" id="ang" min="0" max="90" step="0.5" value="22.5"></div>
+    <div class="row"><label for="shape">Dot shape</label><select id="shape"><option value="round">Round</option><option value="ellipse">Ellipse</option><option value="line">Line</option></select></div>
     <p class="hint" id="mesh"></p></section>
   <section><h2>Films</h2>
     <div class="row"><label for="job">Job name</label><input type="text" id="job" maxlength="40" style="width:150px"></div>
     <div class="row"><label for="paper">Film sheet</label><select id="paper" style="width:150px"><option value="">Match the print</option><option value="8.5x11">Letter, 8.5 x 11</option><option value="8.5x14">Legal, 8.5 x 14</option><option value="11x17">11 x 17</option><option value="13x19">13 x 19</option><option value="8.27x11.69">A4</option><option value="11.69x16.54">A3</option></select></div>
+    <div class="row"><label for="copies">Copies on each film</label><select id="copies"><option>1</option><option>2</option><option>3</option><option>4</option><option>6</option><option>8</option><option>9</option><option>12</option></select></div>
     <div class="row"><label for="dpi">Printer resolution</label><select id="dpi"><option value="300">300 dpi</option><option value="600" selected>600 dpi</option><option value="720">720 dpi</option></select></div>
     <div class="row"><label for="mir">Mirror the films</label><input type="checkbox" id="mir"></div>
     <p class="hint" id="page"></p><p class="warn" id="pagewarn" hidden></p></section>
 </aside>
+<dialog id="help" aria-labelledby="helpt"><div class="in"><h1 id="helpt">How it works<button class="btn" id="helpx">Close</button></h1>
+<ol class="steps"><li>Drop in your artwork. A big PNG works best: aim for 300 pixels per inch at print size.</li><li>Pick the shirt color. Any ink that matches the shirt is left out, so the shirt shows through.</li><li>Check the inks on the left. Click a lid to change a color, use the arrows for print order, and remove what you don't need. A removed color's areas go to the closest ink left.</li><li>Set the print width and your film sheet on the right.</li><li>Click each film along the top and zoom in. Compare it with <b>Original</b>.</li><li>Save the films and print them at 100%. Measure one with a ruler before you burn a screen.</li></ol>
+<h2>If something looks off</h2><ul><li><b>Letter holes are filled in:</b> tick "Also inside the artwork".</li><li><b>White details vanished:</b> untick "Remove the background", or add white as an ink.</li><li><b>A color is missing:</b> use "Pick from art" and click that color.</li><li><b>Too many inks:</b> choose a number under "Number of inks".</li><li><b>Photo looks blocky:</b> switch to Shaded.</li><li><b>Edges look rough:</b> the file is too small for the print size.</li></ul>
+<h2>Good first settings</h2><p>Choke 1 pt and trap 0.75 pt. For shaded art, 45 lines per inch at 22.5 degrees on a mesh four to five times the line count. Every press and ink is different, so run a test print.</p>
+<h2>Keys</h2><table><tr><td><kbd>1</kbd> to <kbd>9</kbd></td><td>Look at a film</td></tr><tr><td><kbd>P</kbd> / <kbd>O</kbd></td><td>Finished print / original art</td></tr><tr><td><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></td><td>Zoom in, out, fit</td></tr><tr><td><kbd>Ctrl Z</kbd> or <kbd>⌘ Z</kbd></td><td>Undo. Add Shift to redo</td></tr><tr><td><kbd>?</kbd></td><td>This help</td></tr></table></div></dialog>
 <script>// Burnready separation engine. No dependencies. Runs in a browser, a worker, or Node.
 function burnreadyEngine() {
   const SHIRT = 255;
@@ -555,9 +577,10 @@ function burnreadyEngine() {
   }
 
   // ---------- rendering ----------
-  const COS = new Float32Array(1024), RANK = new Uint8Array(1025);
+  const COS = new Float32Array(1024), SHAPES = { round: [1, 1], ellipse: [1.3, 0.7], line: [2, 0] }, RANKS = {};
   for (let i = 0; i < 1024; i++) COS[i] = Math.cos(i / 1024 * 2 * Math.PI);
-  { const hist = new Float64Array(1025); for (let a = 0; a < 1024; a += 2) for (let b = 0; b < 1024; b += 2) hist[Math.round((2 - COS[a] - COS[b]) * 256)]++; let c = 0; const tot = 512 * 512; for (let i = 0; i < 1025; i++) { RANK[i] = Math.min(254, Math.floor((c + hist[i] / 2) / tot * 255)); c += hist[i]; } }
+  // Each shape gets its own rank table, so a 30% tone covers 30% whatever the dot looks like.
+  for (const [k, [A, B]] of Object.entries(SHAPES)) { const R = RANKS[k] = new Uint8Array(1025), hist = new Float64Array(1025); for (let a = 0; a < 1024; a += 2) for (let b = 0; b < 1024; b += 2) hist[Math.round((2 - COS[a] * A - COS[b] * B) * 256)]++; let c = 0; const tot = 512 * 512; for (let i = 0; i < 1025; i++) { R[i] = Math.min(254, Math.floor((c + hist[i] / 2) / tot * 255)); c += hist[i]; } }
 
   // Fill out[0..n) with 1 where the plate is black. fx, fy in artwork pixels; ppi = artwork pixels per printed inch.
   function renderRow(p, w, h, fy, fx0, step, n, out, ht) {
@@ -565,7 +588,7 @@ function burnreadyEngine() {
     if (fy < -0.5 || fy > h - 0.5) return;
     const y = Math.max(0, Math.min(h - 1, fy)), y0 = Math.floor(y), y1 = Math.min(h - 1, y0 + 1), ty = y - y0, r0 = y0 * w, r1 = y1 * w;
     const yn = Math.min(h - 1, Math.round(y)) * w;
-    let ca, sa, q; if (ht) { q = ht.lpi / ht.ppi * 1024; ca = Math.cos(ht.angle * Math.PI / 180) * q; sa = Math.sin(ht.angle * Math.PI / 180) * q; }
+    let ca, sa, q; const RANK = RANKS[ht && ht.shape] || RANKS.round, [WA, WB] = SHAPES[ht && ht.shape] || SHAPES.round; if (ht) { q = ht.lpi / ht.ppi * 1024; ca = Math.cos(ht.angle * Math.PI / 180) * q; sa = Math.sin(ht.angle * Math.PI / 180) * q; }
     for (let i = 0; i < n; i++) {
       const fx = fx0 + i * step; if (fx < -0.5 || fx > w - 0.5) continue;
       const x = fx < 0 ? 0 : fx > w - 1 ? w - 1 : fx, x0 = x | 0, x1 = x0 < w - 1 ? x0 + 1 : x0, tx = x - x0;
@@ -578,7 +601,7 @@ function burnreadyEngine() {
         const hi = p.hi[r0+x0]*a + p.hi[r0+x1]*b + p.hi[r1+x0]*c + p.hi[r1+x1]*d; if (hi < 1) continue;
         const lo = p.lo[r0+x0]*a + p.lo[r0+x1]*b + p.lo[r1+x0]*c + p.lo[r1+x1]*d;
         const u = Math.floor(fx * ca + fy * sa) & 1023, v = Math.floor(fy * ca - fx * sa) & 1023;
-        const s = RANK[Math.round((2 - COS[u] - COS[v]) * 256)];
+        const s = RANK[Math.round((2 - COS[u] * WA - COS[v] * WB) * 256)];
         if (s >= lo && s < hi) out[i] = 1;
       }
     }
@@ -605,7 +628,8 @@ function burnreadyEngine() {
     await fed;
     const all = new Uint8Array(len); let o = 0; for (const v of out) { all.set(v, o); o += v.length; } return all;
   }
-  const esc = s => String(s).replace(/[^\x20-\x7e]/g, '?').replace(/([\\()])/g, '\\$1');
+  const size2 = (w, h, cm) => cm ? `${(w * 2.54).toFixed(1)} x ${(h * 2.54).toFixed(1)} cm` : `${w.toFixed(2)} x ${h.toFixed(2)} in`;
+  const esc = s => String(s).replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/[^\x20-\x7e\xa1-\xff]/g, '?').replace(/([\\()])/g, '\\$1').replace(/[\xa1-\xff]/g, c => '\\' + c.charCodeAt(0).toString(8));
 
   // Page size in inches: the chosen sheet, turned whichever way fits, or a custom page if the art and marks don't fit on it.
   function fitPaper(w, h, paper) {
@@ -614,13 +638,24 @@ function burnreadyEngine() {
     return [w + 1.8, h + 1.8];
   }
 
+  // Rows and columns for several copies on one film. Prefers a layout that fits the sheet, then the squarest block.
+  const GAP = 0.5;
+  function layout(w, h, n, paper) {
+    n = Math.max(1, Math.min(24, Math.round(n) || 1)); let best = null;
+    for (let c = 1; c <= n; c++) { if (n % c) continue; const r = n / c, W = c * w + (c - 1) * GAP, H = r * h + (r - 1) * GAP, page = fitPaper(W, H, paper); let fits = !paper || paper.includes(page[0]) && paper.includes(page[1]), tight = false, [pw, ph] = page;
+      // No room for marks at the sides: keep the sheet and put them all above and below the art instead.
+      if (!fits) for (const [a, b] of [[paper[0], paper[1]], [paper[1], paper[0]]]) if (!fits && W + 0.5 <= a + 1e-6 && H + 1.3 <= b + 1e-6) { fits = tight = true; pw = a; ph = b; }
+      const cost = (fits ? 0 : 1e6) + (tight ? 1e3 : 0) + Math.max(W, H); if (!best || cost < best.cost) best = { cols: c, rows: r, w: W, h: H, page: [pw, ph], fits, tight, cost }; }
+    return best;
+  }
+
   // opt: {widthIn, dpi, paper:[w,h]|null, halftone:{lpi,angle}|null, mirror, job, demo, onPlate}
   async function filmsPdf(plates, sep, opt) {
     const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
     const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
     const obj = (id, body, stream) => { offs[id] = len; put(`${id} 0 obj\n`); if (stream) { put(body.replace('>>', `/Length ${stream.length} >>`) + '\nstream\n'); put(stream); put('\nendstream'); } else put(body); put('\nendobj\n'); };
-    const wPt = opt.widthIn * 72, hPt = wPt * sep.h / sep.w, N = plates.length, sheet = fitPaper(opt.widthIn, hPt / 72, opt.paper);
-    const PW = sheet[0] * 72, PH = sheet[1] * 72, X0 = (PW - wPt) / 2, Y0 = (PH - hPt) / 2, G = 32.4; // G: art edge to centre of marks
+    const wPt = opt.widthIn * 72, hPt = wPt * sep.h / sep.w, N = plates.length, lay = layout(opt.widthIn, hPt / 72, opt.copies, opt.paper), sheet = lay.page, bw = lay.w * 72, bh = lay.h * 72;
+    const PW = sheet[0] * 72, PH = sheet[1] * 72, X0 = (PW - bw) / 2, Y0 = (PH - bh) / 2, G = 32.4; // G: art edge to centre of marks
     put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
     obj(1, '<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>');
     obj(2, `<< /Type /Pages /Count ${N} /Kids [${plates.map((_, i) => `${4 + i * 3} 0 R`).join(' ')}] >>`);
@@ -630,14 +665,14 @@ function burnreadyEngine() {
       const p = plates[i], bm = plateBitmap(p, sep, opt.widthIn, opt.dpi, p.d ? null : opt.halftone, opt.mirror);
       stats.push({ name: p.name, W: bm.W, H: bm.H, coverage: bm.black / (bm.W * bm.H) });
       const F = v => v.toFixed(3), mark = (x, y) => `${F(x-13)} ${F(y)} m ${F(x+13)} ${F(y)} l ${F(x)} ${F(y-13)} m ${F(x)} ${F(y+13)} l S ${F(x-6.5)} ${F(y-6.5)} 13 13 re S\n`;
-      let c = `q ${F(wPt)} 0 0 ${F(hPt)} ${F(X0)} ${F(Y0)} cm 0 g /Im Do Q\n0 G 0.6 w\n`;
+      let c = ''; for (let a = 0; a < lay.cols; a++) for (let b = 0; b < lay.rows; b++) c += `q ${F(wPt)} 0 0 ${F(hPt)} ${F(X0 + a * (wPt + GAP * 72))} ${F(Y0 + b * (hPt + GAP * 72))} cm 0 g /Im Do Q\n`; c += '0 G 0.6 w\n';
       if (opt.demo) {
         c += 'q 1 g 1 G BT /F1 26 Tf\n';
         for (let y = Y0 - 40, r = 0; y < PH; y += 74, r++) for (let x = X0 - (r % 2) * 120; x < PW; x += 250) c += `0.94 0.34 -0.34 0.94 ${F(x)} ${F(y)} Tm (BURNREADY DEMO) Tj\n`;
         c += 'ET Q\n';
       }
-      const m = Y0 - G, Lx = Math.min(X0 - G, Math.max(24, PW / 2 - 322)); c += mark(PW / 2, m) + mark(PW / 2, PH - m) + mark(X0 - G, PH / 2) + mark(PW - X0 + G, PH / 2);
-      const bits = [`${opt.job || 'Artwork'}`, p.name, `${i + 1} of ${N}`, `${opt.widthIn.toFixed(2)} x ${(hPt / 72).toFixed(2)} in`]; if (!p.d) bits.push(`${opt.halftone.lpi} lpi @ ${opt.halftone.angle} deg`); if (opt.mirror) bits.push('MIRRORED');
+      const m = Y0 - G, Lx = Math.min(lay.tight ? X0 : X0 - G, Math.max(24, PW / 2 - 322)); c += mark(PW / 2, m) + mark(PW / 2, PH - m) + (lay.tight ? mark(X0 + 13, PH - m) + mark(PW - X0 - 13, PH - m) : mark(X0 - G, PH / 2) + mark(PW - X0 + G, PH / 2));
+      const bits = [`${opt.job || 'Artwork'}`, p.name, `${i + 1} of ${N}`, size2(opt.widthIn, hPt / 72, opt.metric)]; if (lay.cols * lay.rows > 1) bits.push(`${lay.cols * lay.rows} copies`); if (!p.d) bits.push(`${opt.halftone.lpi} lpi @ ${opt.halftone.angle} deg`); if (opt.mirror) bits.push('MIRRORED');
       // job and ink name bottom left, size bottom right half, both clear of the centre mark
       const L = bits.slice(0, 3).join('  /  '), R = bits.slice(3).join('  /  '), room = PW / 2 - Lx - 26, size = Math.max(4, Math.min(9, room / (Math.max(L.length, R.length) * 0.6)));
       c += `BT 0 g /F1 ${F(size)} Tf 1 0 0 1 ${F(Lx)} ${F(m - 3)} Tm (${esc(L)}) Tj 1 0 0 1 ${F(PW / 2 + 22)} ${F(m - 3)} Tm (${esc(R)}) Tj ET\n`;
@@ -654,7 +689,99 @@ function burnreadyEngine() {
     return { pdf: out, stats, pageIn: [PW / 72, PH / 72] };
   }
 
-  return { SHIRT, lab, dE, nameOf, findBackground, suggestInks, separate, makePlates, renderRow, plateBitmap, fitPaper, filmsPdf };
+  // ---------- PNG films ----------
+  const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
+  const crc32 = (...bs) => { let c = -1; for (const b of bs) for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+  const join = ps => { let n = 0; for (const p of ps) n += p.length; const o = new Uint8Array(n); n = 0; for (const p of ps) { o.set(p, n); n += p.length; } return o; };
+  const be = (...v) => { const o = new Uint8Array(v.length * 4), d = new DataView(o.buffer); v.forEach((x, i) => d.setUint32(i * 4, x)); return o; };
+
+  // One black-on-white bitmap per ink, at exact size, with the same registration marks as the PDF. Returns PNG files.
+  async function filmsPng(plates, sep, opt) {
+    const files = [], dpi = opt.dpi, M = Math.round(0.8 * dpi), g = Math.round(0.45 * dpi), h = opt.widthIn * sep.h / sep.w, lay = layout(opt.widthIn, h, opt.copies, null), enc = new TextEncoder(), N = plates.length;
+    for (let i = 0; i < N; i++) {
+      const p = plates[i], bm = plateBitmap(p, sep, opt.widthIn, dpi, p.d ? null : opt.halftone, opt.mirror), sb = (bm.W + 7) >> 3, gap = Math.round(GAP * dpi);
+      const BW = lay.cols * bm.W + (lay.cols - 1) * gap, BH = lay.rows * bm.H + (lay.rows - 1) * gap, W = BW + 2 * M, H = BH + 2 * M, rb = (W + 7) >> 3, raw = new Uint8Array((rb + 1) * H).fill(255);
+      for (let y = 0; y < H; y++) raw[y * (rb + 1)] = 0;
+      const dot = (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) raw[y * (rb + 1) + 1 + (x >> 3)] &= ~(128 >> (x & 7)); };
+      const box = (x, y, w, h) => { for (let b = Math.round(y); b < Math.round(y + h); b++) for (let a = Math.round(x); a < Math.round(x + w); a++) dot(a, b); };
+      for (let a = 0; a < lay.cols; a++) for (let b = 0; b < lay.rows; b++) { const ox = M + a * (bm.W + gap), oy = M + b * (bm.H + gap); for (let y = 0; y < bm.H; y++) for (let k = 0; k < sb; k++) { const v = bm.bits[y * sb + k]; if (v) for (let t = 0; t < 8; t++) if (v & (128 >> t)) { if (opt.demo && ((k * 8 + t + y) % Math.round(dpi * 0.75)) < dpi * 0.07) continue; dot(ox + k * 8 + t, oy + y); } } }
+      const L = Math.round(0.18 * dpi), T = Math.max(1, Math.round(dpi / 120)), Q = Math.round(0.09 * dpi);
+      for (const [x, y] of [[W / 2, M - g], [W / 2, H - M + g], [M - g, H / 2], [W - M + g, H / 2]]) { box(x - L, y - T / 2, 2 * L, T); box(x - T / 2, y - L, T, 2 * L); box(x - Q, y - Q, 2 * Q, T); box(x - Q, y + Q - T, 2 * Q, T); box(x - Q, y - Q, T, 2 * Q); box(x + Q - T, y - Q, T, 2 * Q); }
+      const chunk = (t, d) => { const n = enc.encode(t); return join([be(d.length), n, d, be(crc32(n, d))]); }, ppm = Math.round(dpi / 0.0254);
+      const png = join([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', join([be(W, H), new Uint8Array([1, 0, 0, 0, 0])])), chunk('pHYs', join([be(ppm, ppm), new Uint8Array([1])])), chunk('IDAT', await zlib(raw)), chunk('IEND', new Uint8Array(0))]);
+      files.push({ name: `${String(i + 1).padStart(2, '0')}-${p.name.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'ink'}.png`, data: png, W, H });
+      if (opt.onPlate) opt.onPlate(i + 1, N);
+    }
+    return files;
+  }
+
+  // Plain uncompressed zip. PNGs are compressed already.
+  function zip(files) {
+    const enc = new TextEncoder(), parts = [], dir = []; let at = 0;
+    for (const f of files) {
+      const n = enc.encode(f.name), c = crc32(f.data), head = (sig, extra) => { const o = new Uint8Array(extra ? 46 : 30), d = new DataView(o.buffer); d.setUint32(0, sig, true); let k = 4; if (extra) { d.setUint16(4, 20, true); k = 6; } d.setUint16(k, 20, true); d.setUint16(k + 2, 2048, true); d.setUint16(k + 8, 0x21, true); d.setUint32(k + 10, c, true); d.setUint32(k + 14, f.data.length, true); d.setUint32(k + 18, f.data.length, true); d.setUint16(k + 22, n.length, true); if (extra) d.setUint32(42, at, true); return o; };
+      dir.push(head(0x02014b50, 1), n); const a = [head(0x04034b50), n, f.data]; parts.push(...a); for (const x of a) at += x.length;
+    }
+    const d = join(dir), e = new Uint8Array(22), v = new DataView(e.buffer); v.setUint32(0, 0x06054b50, true); v.setUint16(8, files.length, true); v.setUint16(10, files.length, true); v.setUint32(12, d.length, true); v.setUint32(16, at, true);
+    return join([...parts, d, e]);
+  }
+
+  // ---------- job sheet ----------
+  // Share of the print area each plate covers.
+  function coverage(plates, sep, widthIn) {
+    return plates.map(p => { if (p.d) { const b = plateBitmap(p, sep, widthIn, Math.min(150, Math.round(2000 / widthIn)), null, false); return b.black / (b.W * b.H); } let t = 0; for (let i = 0; i < p.hi.length; i++) t += Math.max(0, p.hi[i] - p.lo[i]); return t / 255 / p.hi.length; });
+  }
+  // One letter or A4 page for the press: picture, order, ink colours, printed area, and blanks to fill in by hand.
+  // o: {job, shirt:{name,rgb}, widthIn, heightIn, metric, a4, copies, mode, halftone, choke, trap, date, jpeg, jw, jh, rows:[{name,rgb,cover,base}]}
+  function jobSheet(o) {
+    const enc = new TextEncoder(), parts = [], offs = []; let len = 0; const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+    const W = o.a4 ? 595 : 612, H = o.a4 ? 842 : 792, L = 42, R = W - 42, F = v => v.toFixed(2), col = c => c.map(v => (v / 255).toFixed(3)).join(' ');
+    const wide = (s, z, b) => String(s).length * z * (b ? 0.58 : 0.53), cut = (s, z, room, b) => { s = String(s); while (s.length > 1 && wide(s, z, b) > room) s = s.slice(0, -1); return s; };
+    let c = ''; const text = (x, y, s, z, b, g) => { c += `BT ${g || '0.09 0.1 0.11'} rg /F${b ? 1 : 2} ${z} Tf 1 0 0 1 ${F(x)} ${F(y)} Tm (${esc(s)}) Tj ET\n`; }, line = (y, w) => { c += `0.6 0.63 0.65 RG ${w || 0.5} w ${F(L)} ${F(y)} m ${F(R)} ${F(y)} l S\n`; }, soft = '0.34 0.36 0.38';
+    text(L, H - 62, cut(o.job || 'Artwork', 22, R - L - 110, true), 22, true); text(R - 92, H - 60, o.date || '', 10, false, soft); line(H - 76, 1.2);
+    const box = 236, k = Math.min(box / o.jw, box / o.jh), iw = o.jw * k, ih = o.jh * k, top = H - 92;
+    c += `q ${F(iw)} 0 0 ${F(ih)} ${F(L)} ${F(top - ih)} cm /Im Do Q\n`;
+    const facts = [['Shirt', o.shirt.name], ['Print size', size2(o.widthIn, o.heightIn, o.metric)], ['Screens', String(o.rows.length)], ['Style', o.mode === 'shaded' ? 'Shaded, halftone dots' : 'Solid colors']];
+    if (o.mode === 'shaded') facts.push(['Halftone', `${o.halftone.lpi} lpi at ${o.halftone.angle} degrees`], ['Mesh to start with', `${Math.round(o.halftone.lpi * 4 / 5) * 5} to ${o.halftone.lpi * 5}`]); else facts.push(['Trap', `${o.trap} pt`]);
+    if (o.rows.some(r => r.base)) facts.push(['Underbase choke', `${o.choke} pt`]); if (o.copies > 1) facts.push(['Copies on each film', String(o.copies)]);
+    facts.forEach(([a, b], i) => { const y = top - 9 - i * 29; text(L + box + 24, y, a, 9, false, soft); text(L + box + 24, y - 12.5, cut(b, 11.5, R - L - box - 24, true), 11.5, true); });
+    let y = top - Math.max(ih, facts.length * 29) - 34; const X = [L, L + 20, L + 206, L + 306, L + 366, L + 446], rh = Math.min(30, (y - 150) / (o.rows.length + 1));
+    ['', 'Print order', 'Printed area', 'Mesh', 'Squeegee', 'Flash'].forEach((t, i) => { if (t) text(i === 1 ? L : X[i], y, t, 9, true); }); line(y - 7, 1.2); y -= 7;
+    o.rows.forEach((r, i) => { const m = y - rh / 2 - 4; text(L, m, String(i + 1), 11, true); c += `${col(r.rgb)} rg 0.4 0.42 0.44 RG 0.6 w ${F(X[1])} ${F(m - 4)} 16 16 re B\n`; text(X[1] + 24, m, cut(r.name, 11, 104, true), 11, true); text(X[1] + 130, m, '#' + r.rgb.map(v => v.toString(16).padStart(2, '0')).join(''), 9, false, soft);
+      const A = r.cover * o.widthIn * o.heightIn * (o.copies || 1); text(X[2], m, o.metric ? `${(A * 6.4516).toFixed(0)} sq cm` : `${A.toFixed(A < 10 ? 1 : 0)} sq in`, 11); for (const j of [3, 4, 5]) c += `0.6 0.63 0.65 RG 0.5 w ${F(X[j])} ${F(m - 3)} m ${F(Math.min(R, X[j] + (j === 5 ? 82 : 52)))} ${F(m - 3)} l S\n`; y -= rh; line(y); });
+    y -= 26; text(L, y, 'Notes', 9, true); for (let i = 0; i < 4 && y - 24 * (i + 1) > 46; i++) line(y - 24 * (i + 1));
+    text(L, 28, 'Made with Burnready. Colors on screen are a guide: match inks to a printed swatch.', 8, false, soft);
+    const obj = (id, body, stream) => { offs[id] = len; put(`${id} 0 obj\n`); if (stream) { put(body.replace('>>', `/Length ${stream.length} >>`) + '\nstream\n'); put(stream); put('\nendstream'); } else put(body); put('\nendobj\n'); };
+    put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, '<< /Type /Pages /Count 1 /Kids [3 0 R] >>');
+    obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> /XObject << /Im 7 0 R >> >> >>`);
+    obj(4, '<< >>', enc.encode(c)); obj(5, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'); obj(6, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+    obj(7, `<< /Type /XObject /Subtype /Image /Width ${o.jw} /Height ${o.jh} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode >>`, o.jpeg);
+    const xr = len; put('xref\n0 8\n0000000000 65535 f \n'); for (let i = 1; i < 8; i++) put(String(offs[i]).padStart(10, '0') + ' 00000 n \n'); put(`trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`);
+    return join(parts);
+  }
+
+  // ---------- thin details ----------
+  // Marks solid-ink areas narrower than minPt, which are easy to lose when a screen is washed out.
+  // An area counts only if it's a real line: corners that merely taper are ignored. Returns {map, inks:[share of each ink]}.
+  function thinSpots(sep, inks, widthIn, minPt) {
+    if (sep.mode !== 'solid') return null;
+    const { w, h, label } = sep, n = w * h, r = minPt / 72 * (w / widthIn) / 2, map = new Uint8Array(n), out = inks.map(() => 0); if (r < 0.75) return { map, inks: out, tooCoarse: true };
+    const reach = Math.ceil(r) + 2, seen = new Uint8Array(n), stack = new Int32Array(n);
+    inks.forEach((ink, j) => {
+      if (ink.shirt) return; let total = 0; for (let i = 0; i < n; i++) if (label[i] === j) total++; if (!total) return;
+      const a = signedDistance(i => label[i] === j, w, h, reach), core = a.d, lim = r * a.k, keep = new Uint8Array(n); for (let i = 0; i < n; i++) if (core[i] >= lim) keep[i] = 1;
+      const b = signedDistance(i => keep[i] === 1, w, h, reach), far = -(r + 0.9) * b.k, bad = i => label[i] === j && !keep[i] && b.d[i] < far; let t = 0;
+      for (let s = 0; s < n; s++) { if (seen[s] || !bad(s)) continue; let sp = 0, c = 0, x0 = w, x1 = 0, y0 = h, y1 = 0; stack[sp++] = s; seen[s] = 1; const first = [];
+        while (sp) { const i = stack[--sp], x = i % w, y = (i - x) / w; c++; first.push(i); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          for (const q of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]) if (q >= 0 && !seen[q] && bad(q)) { seen[q] = 1; stack[sp++] = q; } }
+        if (Math.max(x1 - x0, y1 - y0) + 1 >= r * 5) { t += c; for (const i of first) map[i] = 1; } }
+      out[j] = t / total;
+    });
+    return { map, inks: out };
+  }
+
+  return { layout, filmsPng, zip, coverage, jobSheet, thinSpots, SHIRT, lab, dE, nameOf, findBackground, suggestInks, separate, makePlates, renderRow, plateBitmap, fitPaper, filmsPdf };
 }
 
 </script>
@@ -668,9 +795,12 @@ const SHIRTS=[['Black',[28,29,32]],['White',[250,250,250]],['Charcoal',[74,77,82
 
 // ---- worker (falls back to this page if the browser blocks workers) ----
 const core=(E,post)=>{let img,back,pal,pback,sep,plates;return async m=>{
-  if(m.t==='img'){img=m.img;back=E.findBackground(img);pal=m.small||img;pback=m.small?E.findBackground(pal):back;post({t:'img',id:m.id,kind:back.kind})}
+  if(m.t==='img'){img=m.img;back=E.findBackground(img);pal=m.small||img;pback=m.small?E.findBackground(pal):back;post({t:'img',id:m.id,kind:back.kind,bg:back.bg})}
   if(m.t==='inks'){const none=m.removeBg===false||pback.kind!=='solid'&&pback.kind!=='transparent',inks=E.suggestInks(pal,none?null:m.inside&&pback.everywhere||pback.clear,m.want,none?null:pback.bg);post({t:'inks',id:m.id,inks:[...inks],shade:Math.max(inks.shade||0,pback.fade>.12?1:0)})}
   if(m.t==='sep'){if(m.redo||!sep)sep=E.separate(img,back,m.opt,pal!==img?{img:pal,back:pback}:null);plates=E.makePlates(sep,m.opt);post({t:'sep',id:m.id,w:sep.w,h:sep.h,mode:sep.mode,plates})}
+  if(m.t==='png'){const f=await E.filmsPng(plates,sep,{...m.opt,onPlate:(i,n)=>post({t:'prog',i,n})});post({t:'png',id:m.id,zip:E.zip(f),files:f.map(x=>[x.name,x.W,x.H])})}
+  if(m.t==='cover')post({t:'cover',id:m.id,cover:E.coverage(plates,sep,m.widthIn)});
+  if(m.t==='thin')post({t:'thin',id:m.id,...E.thinSpots(sep,m.opt.inks,m.opt.widthIn,m.pt)});
   if(m.t==='pdf'){const r=await E.filmsPdf(plates,sep,{...m.opt,onPlate:(i,n)=>post({t:'prog',i,n})});post({t:'pdf',id:m.id,pdf:r.pdf,stats:r.stats})}
 }};
 let send;const waits=new Map();let nid=0;
@@ -684,26 +814,51 @@ let busyT;function busy(t){clearTimeout(busyT);if(t){$('busy').textContent=t;$('
 let sayT;function say(t){$('say').textContent=t;$('say').hidden=false;clearTimeout(sayT);sayT=setTimeout(()=>$('say').hidden=true,8000)}
 
 // ---- opening art ----
-async function load(blob,name){
+// Firefox can't size an SVG that has only a viewBox, so give it a width and height.
+async function sized(blob){if(!blob.type.includes('svg'))return blob;try{const d=new DOMParser().parseFromString(await blob.text(),'image/svg+xml'),e=d.documentElement,v=(e.getAttribute('viewBox')||'').trim().split(/[\s,]+/).map(Number),ok=a=>/^[\d.]+(px|pt|in|mm|cm)?$/.test(e.getAttribute(a)||'');if(e.nodeName!=='svg'||ok('width')&&ok('height')||!(v[2]>0&&v[3]>0))return blob;e.setAttribute('width',v[2]);e.setAttribute('height',v[3]);return new Blob([new XMLSerializer().serializeToString(d)],{type:blob.type})}catch(_){return blob}}
+// The part of the file that has art in it, as [x,y,w,h], or null when there's no empty edge worth trimming.
+function artBox(im,W,H){const k=Math.min(1,1400/Math.max(W,H)),w=Math.max(1,Math.round(W*k)),h=Math.max(1,Math.round(H*k));if(w<24||h<24)return null;const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,w,h);const d=g.getImageData(0,0,w,h),b=E.findBackground({data:d.data,width:w,height:h}),m=b.faint||(b.kind==='solid'?b.clear:null);if(!m)return null;
+  let x0=w,x1=-1,y0=h,y1=-1;for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++)if(!m[i]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;y1=y}
+  if(x1<0)return null;const p=Math.max(1,Math.round(Math.max(w,h)/700));x0=Math.max(0,x0-p);y0=Math.max(0,y0-p);x1=Math.min(w-1,x1+p);y1=Math.min(h-1,y1+p);const bw=x1-x0+1,bh=y1-y0+1;if(bw<8||bh<8||bw>w*.985&&bh>h*.985)return null;const X=Math.floor(x0/k),Y=Math.floor(y0/k);return[X,Y,Math.min(W,Math.ceil((x1+1)/k))-X,Math.min(H,Math.ceil((y1+1)/k))-Y]}
+// Draws the art at working size and hands it to the worker.
+async function prepare(){const{im,W,H,vec,box}=S.src,[x,y,cw,ch]=box&&$('trimx').checked?box:[0,0,W,H],big=2600,most=Math.max(cw,ch),s=vec?2400/most:most<1600?Math.min(6,1600/most):Math.min(1,big/most);
+  // Small files are enlarged so edges come out as curves, not stairs. Inks are still picked from the original pixels.
+  let small=null;if(!vec&&s>1&&cw>7&&ch>7){const o=document.createElement('canvas');o.width=cw;o.height=ch;const q=o.getContext('2d',{willReadFrequently:true});q.drawImage(im,-x,-y);const z=q.getImageData(0,0,cw,ch);small={data:z.data,width:cw,height:ch}}
+  S.srcW=vec?0:cw;const w=Math.max(8,Math.round(cw*s)),h=Math.max(8,Math.round(ch*s)),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,-x*w/cw,-y*h/ch,W*w/cw,H*h/ch);
+  const d=g.getImageData(0,0,w,h);S.img={data:d.data,width:w,height:h};S.pic=c;const r=await ask({t:'img',img:S.img,small});S.kind=r.kind;S.bg=r.bg}
+async function load(blob,name,job){
+  if(!job&&/\.burnready$/i.test(name||''))return openJob(blob);
   if(!blob||!/^image\//.test(blob.type||'')){say('That file isn\'t an image Burnready can read. Export it as a PNG and try again.');return}
-  busy('Opening');const url=URL.createObjectURL(blob);
+  busy('Opening');const url=URL.createObjectURL(await sized(blob));
   try{
     const im=new Image();await new Promise((a,b)=>{im.onload=a;im.onerror=b;im.src=url});
-    let w=im.naturalWidth||1200,h=im.naturalHeight||1200;const vec=blob.type.includes('svg'),big=2600,most=Math.max(w,h),s=vec?2400/most:most<1600?Math.min(6,1600/most):Math.min(1,big/most);
-    // Small files are enlarged so edges come out as curves, not stairs. Inks are still picked from the original pixels.
-    let small=null;if(!vec&&s>1&&w>7&&h>7){const o=document.createElement('canvas');o.width=w;o.height=h;const q=o.getContext('2d',{willReadFrequently:true});q.drawImage(im,0,0);const z=q.getImageData(0,0,w,h);small={data:z.data,width:w,height:h}}
-    S.srcW=vec?0:w;w=Math.max(8,Math.round(w*s));h=Math.max(8,Math.round(h*s));
-    const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,0,0,w,h);
-    const d=g.getImageData(0,0,w,h);S.img={data:d.data,width:w,height:h};
+    const vec=blob.type.includes('svg'),W=im.naturalWidth||1200,H=im.naturalHeight||1200;
+    S.src={im,W,H,vec,blob,name,box:artBox(im,W,H)};$('trimx').checked=job?job.trim!==false:true;$('trimrow').hidden=!S.src.box;
+    hist=[];future=[];picking(false);await prepare();
     S.name=name.replace(/\.[^.]+$/,'');$('fname').textContent=name;$('job').value=S.name.slice(0,40);
-    const r=await ask({t:'img',img:S.img,small});S.kind=r.kind;$('bgrow').hidden=$('inrow').hidden=r.kind!=='solid';$('bg').checked=true;$('bgin').checked=false;
-    document.body.classList.remove('empty');$('proof').disabled=$('export').disabled=false;
-    const W=+$('wi').value||11;$('hi').value=(W*h/w).toFixed(2);fit();setMode('solid');await pickInks(0,true);
+    $('bgrow').hidden=$('inrow').hidden=S.kind!=='solid';$('bg').checked=true;$('bgin').checked=false;$('bgin').disabled=false;$('count').value='0';
+    document.body.classList.remove('empty');for(const i of['proof','export','sheetb','pngs','jobf'])$(i).disabled=false;
+    fit();if(job){restore(job.set);S.tab='print';await update(true)}else{high();setMode('solid');await pickInks(0,true)}
+    hist=[snap()];buttons();return true
   }catch(e){busy('');say('Couldn\'t open that image. It may be damaged; try exporting it again as a PNG.')}finally{URL.revokeObjectURL(url)}
 }
+// ---- undo, and job files ----
+const FIELDS=['wi','hi','unit','ub','choke','trap','speck','thin','lpi','ang','shape','job','paper','copies','dpi','mir','bg','bgin','count'];let hist=[],future=[];
+const snap=()=>JSON.stringify({mode:S.mode,shirt:S.shirt,inks:S.inks,f:Object.fromEntries(FIELDS.map(i=>[i,$(i).type==='checkbox'?$(i).checked:$(i).value]))});
+const buttons=()=>{$('undo').disabled=hist.length<2;$('redo').disabled=!future.length};
+function mark(){if(!hist.length)return;const v=snap();if(v===hist[hist.length-1])return;hist.push(v);if(hist.length>80)hist.shift();future=[];buttons()}
+// Job files come from outside, so every value is checked before it's used.
+function restore(t){const o=typeof t==='string'?JSON.parse(t):t||{},C=c=>Array.isArray(c)&&c.length===3&&c.every(v=>Number.isFinite(v))?c.map(v=>Math.max(0,Math.min(255,Math.round(v)))):null;
+  for(const i of FIELDS)if(o.f&&i in o.f){const e=$(i);if(e.type==='checkbox')e.checked=o.f[i]===true;else{const was=e.value;e.value=String(o.f[i]).slice(0,40);if(!e.value&&i!=='job'&&i!=='paper')e.value=was}}
+  setMode(o.mode==='shaded'?'shaded':'solid');S.inks=(Array.isArray(o.inks)?o.inks:[]).slice(0,10).filter(k=>k&&C(k.rgb)).map(k=>({rgb:C(k.rgb),name:String(k.name||'Ink').slice(0,24),shirt:k.shirt===true,base:k.base===true,hide:k.hide===true}));
+  paintShirt(C(o.shirt)||[28,29,32]);$('bgin').disabled=!$('bg').checked;units();drawInks()}
+async function step(from,to){if(from===hist?hist.length<2:!future.length)return;if(from===hist){future.push(hist.pop())}else hist.push(future.pop());const t=hist[hist.length-1];restore(t);buttons();await update(true)}
+const read64=b=>new Promise((a,x)=>{const f=new FileReader();f.onload=()=>a(f.result);f.onerror=x;f.readAsDataURL(b)});
+async function openJob(blob){try{const o=JSON.parse(await blob.text());if(o.app!=='burnready'||typeof o.art!=='string'||!/^data:image\/[\w.+-]+;base64,/.test(o.art))throw 0;const u=Uint8Array.from(atob(o.art.slice(o.art.indexOf(',')+1)),c=>c.charCodeAt(0));return await load(new Blob([u],{type:o.art.slice(5,o.art.indexOf(';'))}),String(o.name||'Artwork.png'),o)}catch(_){say('That job file couldn\'t be read. It may be damaged or from another program.')}}
 const SHADY=.3,setMode=v=>{S.mode=v;[...$('mode').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))};
 const dark=c=>E.lab(...c)[0]<60;
-function dress(c){const l=E.lab(...c),same=E.dE(l,E.lab(...S.shirt))<16;return{rgb:c,name:E.nameOf(c),shirt:same,base:!(dark(S.shirt)&&l[0]<22),hide:false}}
+function dress(c){const l=E.lab(...c),gap=E.dE(l,E.lab(...S.shirt)),same=gap<(dark(S.shirt)?16:9)||gap<16&&!!S.bg&&E.dE(l,E.lab(...S.bg))<12; // cream is a real ink on a white shirt, but off-white scan paper isn't
+  return{rgb:c,name:E.nameOf(c),shirt:same,base:!(dark(S.shirt)&&l[0]<22),hide:false}}
 async function pickInks(want,fresh){busy('Finding the inks');const r=await ask({t:'inks',want,removeBg:$('bg').checked,inside:$('bgin').checked});const seen={};
   if(fresh&&r.shade>SHADY){setMode('shaded');say('This art has soft shading, so it opened with halftones. For flat shapes, choose Solid colors.')}
   S.shade=r.shade;S.inks=r.inks.map(dress);for(const i of S.inks){seen[i.name]=(seen[i.name]||0)+1;if(seen[i.name]>1)i.name+=' '+seen[i.name]}
@@ -712,23 +867,31 @@ async function pickInks(want,fresh){busy('Finding the inks');const r=await ask({
 
 // ---- recalculating ----
 const val=(id,lo,hi,d)=>{const v=parseFloat($(id).value);return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
-const opts=()=>{const wi=val('wi',1,24,11),ppi=S.img.width/wi;return{mode:S.mode,inks:S.inks.map(i=>({rgb:i.rgb,name:i.name,shirt:i.shirt,base:i.base})),removeBg:$('bg').checked,removeInside:$('bgin').checked,shirtRgb:S.shirt,speck:[0,.00012,.0005,.002][+$('speck').value]*ppi*ppi,widthIn:wi,underbase:$('ub').checked,chokePt:val('choke',0,6,1),trapPt:val('trap',0,4,.75)}};
+const cm=()=>$('unit').value==='cm',U=()=>cm()?2.54:1,inch=(id,lo,hi,d)=>{const v=parseFloat($(id).value)/U();return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d},long=v=>+(v*U()).toFixed(cm()?1:2),show=v=>(v*U()).toFixed(cm()?1:2);
+const wide=()=>inch('wi',1,24,11),high=()=>{if(S.img)$('hi').value=show(wide()*S.img.height/S.img.width)};
+const units=()=>{document.querySelectorAll('.u').forEach(e=>e.textContent=cm()?'cm':'inches');for(const i of['wi','hi']){$(i).step=cm()?.5:.25;$(i).min=cm()?2.5:1}};
+const halftone=()=>({lpi:val('lpi',15,75,45),angle:val('ang',0,90,22.5),shape:$('shape').value});
+const opts=()=>{const wi=wide(),ppi=S.img.width/wi;return{mode:S.mode,inks:S.inks.map(i=>({rgb:i.rgb,name:i.name,shirt:i.shirt,base:i.base})),removeBg:$('bg').checked,removeInside:$('bgin').checked,shirtRgb:S.shirt,speck:[0,.00012,.0005,.002][+$('speck').value]*ppi*ppi,widthIn:wi,underbase:$('ub').checked,chokePt:val('choke',0,6,1),trapPt:val('trap',0,4,.75)}};
 let ver=0,timer,redoNext=false;
 function update(redo){redoNext=redoNext||redo;clearTimeout(timer);notes();return new Promise(res=>{timer=setTimeout(async()=>{if(!S.img)return res();const v=++ver,r=redoNext;redoNext=false;busy('Separating');
-  try{const a=await ask({t:'sep',redo:r,opt:opts()});if(v!==ver)return res();S.sep={w:a.w,h:a.h,mode:a.mode};S.plates=a.plates;if(S.tab!=='print'&&!S.plates.some(p=>key(p)===S.tab))S.tab='print';tabs();paint();busy('')}
+  try{const a=await ask({t:'sep',redo:r,opt:opts()});if(v!==ver)return res();S.sep={w:a.w,h:a.h,mode:a.mode};S.plates=a.plates;S.thin=null;if(S.tab!=='orig'&&S.tab!=='print'&&!S.plates.some(p=>key(p)===S.tab))S.tab='print';tabs();paint();busy('');mark();thinCheck(v)}
   catch(e){busy('');say('Ran out of room working on this image. Try a smaller file.')}res()},60)})}
 const key=p=>p.kind==='base'?'base':'i'+p.ink;
 const sheet=()=>$('paper').value?$('paper').value.split('x').map(Number):null;
 function notes(){
-  if(!S.img)return;const wi=val('wi',1,24,11),hi=wi*S.img.height/S.img.width,ppi=S.srcW?S.srcW/wi:0;
+  if(!S.img)return;const wi=wide(),hi=wi*S.img.height/S.img.width,ppi=S.srcW?S.srcW/wi:0;$('trimhint').hidden=!(S.src.box&&$('trimx').checked);
   $('res').textContent=S.srcW?`Artwork is ${Math.round(ppi)} pixels per inch at this size.`:'Vector artwork: sharp at any size.';
   $('reswarn').hidden=!(S.srcW&&ppi<150);$('reswarn').textContent='That\'s low. Edges will look rough. Use a bigger file or a smaller print.';
   const L=val('lpi',15,75,45);$('mesh').textContent=`Pair with about ${Math.round(L*4/5)*5} to ${L*5} mesh.`;
-  const paper=sheet(),[pw,ph]=E.fitPaper(wi,hi,paper),nofit=!!paper&&!paper.includes(pw),ok=(a,b)=>(wi+1.3<=a&&hi+1.3<=b)||(wi+1.3<=b&&hi+1.3<=a);
-  $('pagewarn').hidden=!nofit;$('pagewarn').textContent='The print and its marks don\'t fit on that sheet, so the film will use its own page size. Pick a bigger sheet or a smaller print.';
-  $('page').textContent=`Each page is ${+pw.toFixed(2)} x ${+ph.toFixed(2)} in. ${ok(8.5,11)?'This print fits on letter.':ok(11,17)?'This print needs 11 x 17 or bigger.':ok(13,19)?'This print needs 13 x 19.':'Bigger than 13 x 19: needs a wide or roll printer.'} Print at 100%, never "fit to page".`;
+  const paper=sheet(),lay=E.layout(wi,hi,+$('copies').value,paper),[pw,ph]=lay.page,nofit=!!paper&&!lay.fits,ok=(a,b)=>E.layout(wi,hi,+$('copies').value,[a,b]).fits,many=lay.cols*lay.rows>1;
+  $('pagewarn').hidden=!nofit;$('pagewarn').textContent=`${many?'Those copies and their':'The print and its'} marks don't fit on that sheet, so the film will use its own page size. Pick a bigger sheet${many?', fewer copies':''} or a smaller print.`;
+  $('page').textContent=`${many?`${lay.cols} across, ${lay.rows} down. `:''}Each page is ${long(pw)} x ${long(ph)} ${cm()?'cm':'in'}. ${ok(8.5,11)?'This fits on letter.':ok(11,17)?'This needs 11 x 17 or bigger.':ok(13,19)?'This needs 13 x 19.':'Bigger than 13 x 19: needs a wide or roll printer.'} ${lay.tight?'The marks go above and below, because the art nearly fills the sheet. ':''}Print at 100%, never "fit to page".`;
   $('modehint').textContent=S.mode==='solid'?'Every ink prints as flat, solid shapes. Best for logos, lettering and line art.':'Inks blend through halftone dots. Best for photos, gradients and painted art.';
   $('solidset').hidden=S.mode!=='solid';$('halfset').hidden=S.mode!=='shaded'}
+
+// Runs after the films are ready, so it never holds up the preview.
+async function thinCheck(v){const pt=+$('thin').value;$('thinwarn').hidden=true;if(!pt||S.sep.mode!=='solid'||S.inks.every(k=>k.shirt))return;try{const a=await ask({t:'thin',pt,opt:opts()});if(v!==ver||!a.map)return;S.thin=a.map;const bad=a.inks.map((t,i)=>t>.0015&&S.inks[i]&&!S.inks[i].shirt?S.inks[i].name:'').filter(Boolean);
+  if(bad.length){$('thinwarn').hidden=false;$('thinwarn').textContent=`${bad.join(', ')}: some lines are thinner than ${pt} pt at this size and may not hold on the screen. They're marked red on ${bad.length>1?'those films':'that film'}.`}if(S.tab!=='print'&&S.tab!=='orig')paint()}catch(_){}}
 
 // ---- ink list ----
 const I={up:'<path d="M8 13V3M4 7l4-4 4 4"/>',down:'<path d="M8 3v10M4 9l4 4 4-4"/>',x:'<path d="M4 4l8 8M12 4l-8 8"/>',eye:'<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>'};
@@ -738,11 +901,12 @@ function drawInks(){const L=$('list');L.textContent='';S.inks.forEach((k,i)=>{co
   c.onchange=()=>{const auto=k.name.replace(/ \d+$/,'')===E.nameOf(k.rgb);k.rgb=rgb(c.value);if(auto)k.name=E.nameOf(k.rgb);drawInks();update(true)};
   n.onchange=()=>{k.name=n.value.trim()||E.nameOf(k.rgb);update(false)};
   s.onchange=()=>{k.shirt=s.value==='shirt';k.base=s.value==='base';drawInks();update(true)};
-  li.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='eye'){k.hide=!k.hide;drawInks();paint();return}if(a==='x')S.inks.splice(i,1);else{const j=i+(a==='up'?-1:1);[S.inks[i],S.inks[j]]=[S.inks[j],S.inks[i]]}drawInks();update(true)};
+  li.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='eye'){k.hide=!k.hide;drawInks();paint();mark();return}if(a==='x')S.inks.splice(i,1);else{const j=i+(a==='up'?-1:1);[S.inks[i],S.inks[j]]=[S.inks[j],S.inks[i]]}drawInks();update(true)};
   L.append(li)});$('add').disabled=S.inks.length>=10}
-function tabs(){const T=$('tabs');T.textContent='';const add=(k,t,c)=>{const b=document.createElement('button');b.role='tab';b.setAttribute('aria-selected',S.tab===k);if(c){const i=document.createElement('i');i.style.background=c;b.append(i)}b.append(t);b.onclick=()=>{S.tab=k;tabs();paint()};T.append(b)};
-  add('print','Finished print');S.plates.forEach((p,n)=>add(key(p),`${n+1}. ${p.name}`,hex(p.rgb)));$('stage').classList.toggle('film',S.tab!=='print');$('export').textContent=S.plates.length?`Save ${S.plates.length} film${S.plates.length>1?'s':''}`:'Save films';$('export').disabled=!S.plates.length}
+function tabs(){const T=$('tabs');T.textContent='';const add=(k,t,c)=>{const b=document.createElement('button');b.role='tab';b.setAttribute('aria-selected',S.tab===k);if(c){const i=document.createElement('i');i.style.background=c;b.append(i)}b.append(t);b.onclick=()=>go(k);T.append(b)};
+  add('orig','Original');add('print','Finished print');S.plates.forEach((p,n)=>add(key(p),`${n+1}. ${p.kind==='base'?'Underbase':p.name}`,hex(p.rgb)));$('stage').classList.toggle('film',S.tab!=='print'&&S.tab!=='orig');$('export').textContent=S.plates.length?`Save ${S.plates.length} film${S.plates.length>1?'s':''}`:'Save films';$('export').disabled=!S.plates.length}
 
+function go(k){if(k!=='orig')picking(false);S.tab=k;tabs();paint()}
 // ---- preview ----
 // Soft-edged coverage (0..1) for one preview row.
 function cover(p,w,h,fy,fx0,st,n,o){o.fill(0);if(fy<-.5||fy>h-.5)return;const y=Math.max(0,Math.min(h-1,fy)),y0=y|0,y1=Math.min(h-1,y0+1),ty=y-y0,a=y0*w,b=y1*w,yn=Math.round(y)*w,mix=(m,x0,x1,tx)=>(m[a+x0]*(1-tx)+m[a+x1]*tx)*(1-ty)+(m[b+x0]*(1-tx)+m[b+x1]*tx)*ty,soft=S.k*Math.max(st,.35);
@@ -750,54 +914,78 @@ function cover(p,w,h,fy,fx0,st,n,o){o.fill(0);if(fy<-.5||fy>h-.5)return;const y=
     if(p.d){let v=(mix(p.d,x0,x1,tx)-p.on)/soft+.5;if(p.trap&&v<1){const l=p.label[yn+Math.round(x)];if(l<p.K&&l>p.ink)v=Math.max(v,(mix(p.d,x0,x1,tx)-p.trap)/soft+.5)}o[i]=v<0?0:v>1?1:v}
     else{const v=(mix(p.hi,x0,x1,tx)-mix(p.lo,x0,x1,tx))/255;o[i]=v<0?0:v}}}
 function draw(W,H,vx,vy,st,film,ss){ // vx,vy = artwork pixel at the canvas corner, st = artwork px per canvas px
-  const {w,h}=S.sep,out=new ImageData(W,H),D=out.data,o=opts(),ppi=w/o.widthIn,ht={lpi:val('lpi',15,75,45),angle:val('ang',0,90,22.5),ppi},cell=ppi/ht.lpi/st,dots=S.sep.mode==='shaded'&&(film?cell>=2.5:cell>=6);
+  const {w,h}=S.sep,out=new ImageData(W,H),D=out.data,o=opts(),ppi=w/o.widthIn,ht={...halftone(),ppi},cell=ppi/ht.lpi/st,dots=S.sep.mode==='shaded'&&(film?cell>=2.5:cell>=6);
   const reach=Math.ceil(Math.max(o.chokePt/72*ppi,o.trapPt/72*ppi,1))+1;S.k=127/(reach+2);
   const P=film?S.plates.filter(p=>key(p)===film):S.plates.filter(p=>p.kind==='base'||!S.inks[p.ink].hide),inks=P.filter(p=>p.kind==='ink').reverse(),base=film?null:P.find(p=>p.kind==='base'),rows=new Map(P.map(p=>[p,new Float32Array(W)])),bin=new Uint8Array(W*2);
   const eat=(p,y)=>{const r=rows.get(p);if(!dots)return cover(p,w,h,vy+(y+.5)*st-.5,vx+.5*st-.5,st,W,r);r.fill(0);for(let q=0;q<2;q++){E.renderRow(p,w,h,vy+(y+.25+q*.5)*st-.5,vx+.25*st-.5,st/2,W*2,bin,ht);for(let i=0;i<W;i++)r[i]+=(bin[i*2]+bin[i*2+1])/4}};
-  const sh=film?[255,255,255]:S.shirt;
+  const sh=film?[255,255,255]:S.shirt,hot=film&&S.thin&&P.length&&P[0].kind==='ink'&&P[0].label;
   for(let y=0,q=0;y<H;y++){for(const p of P)eat(p,y);
-    for(let x=0;x<W;x++,q+=4){if(film){const v=P.length?255*(1-rows.get(P[0])[x]):255;D[q]=D[q+1]=D[q+2]=v;D[q+3]=255;continue}
+    for(let x=0;x<W;x++,q+=4){if(film){const v=P.length?255*(1-rows.get(P[0])[x]):255;D[q]=D[q+1]=D[q+2]=v;D[q+3]=255;if(hot&&st<1&&v<200){const a=Math.round(vx+(x+.5)*st-.5),b=Math.round(vy+(y+.5)*st-.5);if(a>=0&&b>=0&&a<w&&b<h&&S.thin[b*w+a]&&hot[b*w+a]===P[0].ink){D[q]=226;D[q+1]=40;D[q+2]=20}}continue}
       let left=1,r=0,g=0,b=0;for(const p of inks){const c=rows.get(p)[x];if(!c)continue;const t=c<left?c:left;left-=t;r+=p.rgb[0]*t;g+=p.rgb[1]*t;b+=p.rgb[2]*t;if(left<.002)break}
       if(base&&left>0){const c=dots||S.sep.mode==='solid'?rows.get(base)[x]:rows.get(base)[x]-(1-left),t=c<0?0:c<left?c:left;left-=t;r+=250*t;g+=250*t;b+=250*t}
       D[q]=r+sh[0]*left;D[q+1]=g+sh[1]*left;D[q+2]=b+sh[2]*left;D[q+3]=255}}
+  // Zoomed out, a hairline can be narrower than a screen pixel, so each thin spot is painted two pixels wide to stay visible.
+  if(hot&&st>=1)for(let b=0,i=0;b<h;b++){const y=Math.floor((b+.5-vy)/st);if(y<0||y>=H){i+=w;continue}for(let a=0;a<w;a++,i++)if(S.thin[i]&&hot[i]===P[0].ink){const x=Math.floor((a+.5-vx)/st);for(let t=y;t<Math.min(H,y+2);t++)for(let u=Math.max(0,x);u<Math.min(W,x+2);u++){const q=(t*W+u)*4;D[q]=226;D[q+1]=40;D[q+2]=20}}}
   return out}
 let raf;function paint(fast){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(!S.sep)return;const c=$('cv'),r=c.getBoundingClientRect(),q=fast?.5:Math.min(2,devicePixelRatio||1),W=Math.max(1,Math.round(r.width*q)),H=Math.max(1,Math.round(r.height*q));c.width=W;c.height=H;
-  const {w,h}=S.sep,st=Math.max(w/(W*.94),h/(H*.94))/S.zoom;S.st=st*q;c.getContext('2d').putImageData(draw(W,H,S.cx*w-W/2*st,S.cy*h-H/2*st,st,S.tab==='print'?null:S.tab),0,0)})}
+  const {w,h}=S.sep,st=Math.max(w/(W*.94),h/(H*.94))/S.zoom;S.st=st*q;const g=c.getContext('2d'),vx=S.cx*w-W/2*st,vy=S.cy*h-H/2*st;if(S.tab==='orig'){g.fillStyle=hex(S.shirt);g.fillRect(0,0,W,H);g.imageSmoothingEnabled=st>.5;g.imageSmoothingQuality='high';g.drawImage(S.pic,-vx/st,-vy/st,w/st,h/st);return}g.putImageData(draw(W,H,vx,vy,st,S.tab==='print'?null:S.tab),0,0)})}
 function fit(){S.zoom=1;S.cx=S.cy=.5}
 let full;const later=()=>{clearTimeout(full);full=setTimeout(()=>paint(),140)};
 function zoom(f,e){const c=$('cv').getBoundingClientRect(),o=S.zoom;S.zoom=Math.max(.5,Math.min(40,S.zoom*f));if(e&&S.sep){const k=S.st*(1-o/S.zoom);S.cx+=(e.clientX-c.left-c.width/2)*k/S.sep.w;S.cy+=(e.clientY-c.top-c.height/2)*k/S.sep.h}if(S.zoom<=1)S.cx=S.cy=.5;paint(true);later()}
 $('zi').onclick=()=>zoom(1.6);$('zo').onclick=()=>zoom(1/1.6);$('zf').onclick=()=>{fit();paint()};
 $('cv').addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0025),e)},{passive:false});
-let pan;$('cv').onpointerdown=e=>{pan=[e.clientX,e.clientY];$('cv').setPointerCapture(e.pointerId)};$('cv').onpointermove=e=>{if(!pan||!S.sep)return;S.cx-=(e.clientX-pan[0])*S.st/S.sep.w;S.cy-=(e.clientY-pan[1])*S.st/S.sep.h;pan=[e.clientX,e.clientY];paint(true);later()};$('cv').onpointerup=$('cv').onpointercancel=()=>pan=null;
+function picking(on){S.picking=!!on;document.body.classList.toggle('picking',!!on);$('pick').setAttribute('aria-pressed',!!on);$('tip').hidden=!on;$('tip').firstChild.textContent='Click a color in the art to add it as an ink. Esc to stop.'}
+$('pick').onclick=()=>{if(S.picking)return picking(false);if(S.inks.length>=10)return say('That\'s the most inks one job can have. Remove one first.');go('orig');picking(true)};
+function sample(e){const c=$('cv').getBoundingClientRect(),{w,h}=S.sep,x=Math.floor(S.cx*w+(e.clientX-c.left-c.width/2)*S.st),y=Math.floor(S.cy*h+(e.clientY-c.top-c.height/2)*S.st),D=S.img.data;if(x<0||y<0||x>=w||y>=h)return;const t=[0,0,0];let n=0;for(let b=Math.max(0,y-1);b<=Math.min(h-1,y+1);b++)for(let a=Math.max(0,x-1);a<=Math.min(w-1,x+1);a++){const i=(b*w+a)*4;if(D[i+3]<128)continue;n++;for(let j=0;j<3;j++)t[j]+=D[i+j]}if(!n)return say('There\'s no art there. Click on a color.');
+  const rgb=t.map(v=>Math.round(v/n)),l=E.lab(...rgb),twin=S.inks.find(k=>E.dE(E.lab(...k.rgb),l)<5);if(twin){say(`That color is already in the list as ${twin.name}.`);return}
+  const k=dress(rgb);k.shirt=false;let q=1,base=k.name;while(S.inks.some(i=>i.name===k.name))k.name=base+' '+ ++q;S.inks.push(k);picking(false);S.tab='print';drawInks();update(true)}
+let pan;$('cv').onpointerdown=e=>{if(S.picking&&e.button===0){sample(e);return}pan=[e.clientX,e.clientY];$('cv').setPointerCapture(e.pointerId)};$('cv').onpointermove=e=>{if(!pan||!S.sep)return;S.cx-=(e.clientX-pan[0])*S.st/S.sep.w;S.cy-=(e.clientY-pan[1])*S.st/S.sep.h;pan=[e.clientX,e.clientY];paint(true);later()};$('cv').onpointerup=$('cv').onpointercancel=()=>pan=null;
 new ResizeObserver(()=>paint()).observe($('view'));
 
 // ---- saving ----
 function save(data,type,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
-const slug=()=>($('job').value||'artwork').trim().replace(/[^\w-]+/g,'-').replace(/^-+|-+$/g,'')||'artwork';
-$('export').onclick=async()=>{$('export').disabled=true;clearTimeout(timer);await update(false);busy('Making films');try{const o=opts(),r=await ask({t:'pdf',opt:{widthIn:o.widthIn,dpi:+$('dpi').value,halftone:{lpi:val('lpi',15,75,45),angle:val('ang',0,90,22.5)},mirror:$('mir').checked,paper:sheet(),job:$('job').value,demo:DEMO}});save(r.pdf,'application/pdf',slug()+(DEMO?'-films-demo.pdf':'-films.pdf'));window.lastStats=r.stats;if(DEMO)say('Films saved with a demo watermark. The full version saves them clean.')}catch(e){say('Couldn\'t make the films: '+e.message+'. Try a lower printer resolution.')}busy('');$('export').disabled=false};
-$('proof').onclick=()=>{if(!S.sep)return;const {w,h}=S.sep,W=1600,H=Math.round(W*h/w),m=100,c=document.createElement('canvas');c.width=W+m*2;c.height=H+m*2;const g=c.getContext('2d');g.fillStyle=hex(S.shirt);g.fillRect(0,0,c.width,c.height);g.putImageData(draw(W,H,0,0,w/W,null),m,m);c.toBlob(b=>save(b,'image/png',slug()+'-proof.png'))};
+const slug=()=>($('job').value||'artwork').trim().replace(/[^\p{L}\p{N}_-]+/gu,'-').replace(/^-+|-+$/g,'')||'artwork';
+const filmOpts=()=>({halftone:halftone(),mirror:$('mir').checked,paper:sheet(),copies:+$('copies').value,metric:cm(),job:$('job').value,demo:DEMO});
+$('pngs').onclick=async()=>{shut();$('export').disabled=true;clearTimeout(timer);await update(false);busy('Making films');try{const o=opts(),r=await ask({t:'png',opt:{widthIn:o.widthIn,dpi:+$('dpi').value,...filmOpts()}});save(r.zip,'application/zip',slug()+(DEMO?'-films-png-demo.zip':'-films-png.zip'));say(DEMO?'PNG films saved, with white demo stripes through them. The full version saves them clean.':`Saved ${r.files.length} PNG films at ${$('dpi').value} dpi in one zip.`)}catch(e){say('Couldn\'t make the films: '+e.message+'. Try a lower printer resolution.')}busy('');$('export').disabled=false};
+$('sheetb').onclick=async()=>{shut();clearTimeout(timer);await update(false);busy('Making the job sheet');try{const o=opts(),{w,h}=S.sep,k=900/Math.max(w,h),W=Math.round(w*k),H=Math.round(h*k),c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(draw(W,H,0,0,w/W,null),0,0);const jpeg=new Uint8Array(await(await new Promise(r=>c.toBlob(r,'image/jpeg',.9))).arrayBuffer()),{cover}=await ask({t:'cover',widthIn:o.widthIn}),n=SHIRTS.find(x=>x[1].join()===S.shirt.join());
+  save(E.jobSheet({job:$('job').value,shirt:{name:n?n[0]:E.nameOf(S.shirt)+' '+hex(S.shirt),rgb:S.shirt},widthIn:o.widthIn,heightIn:o.widthIn*h/w,metric:cm(),a4:$('paper').value.startsWith('8.27')||$('paper').value.startsWith('11.69')||cm(),copies:+$('copies').value,mode:S.sep.mode,halftone:halftone(),choke:o.chokePt,trap:o.trapPt,date:new Date().toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}),jpeg,jw:W,jh:H,rows:S.plates.map((p,i)=>({name:p.name,rgb:p.rgb,cover:cover[i],base:p.kind==='base'}))}),'application/pdf',slug()+'-job-sheet.pdf')}catch(e){say('Couldn\'t make the job sheet: '+e.message)}busy('')};
+$('jobf').onclick=async()=>{shut();try{const art=await read64(S.src.blob);save(JSON.stringify({app:'burnready',v:1,name:S.src.name,trim:$('trimx').checked,set:JSON.parse(snap()),art}),'application/json',slug()+'.burnready')}catch(_){say('Couldn\'t save the job file.')}};
+const shut=()=>{$('pop').hidden=true;$('more').setAttribute('aria-expanded','false')};
+$('more').onclick=()=>{const on=$('pop').hidden;$('pop').hidden=!on;$('more').setAttribute('aria-expanded',on)};addEventListener('pointerdown',e=>{if(!e.target.closest('.menu'))shut()});
+$('export').onclick=async()=>{$('export').disabled=true;clearTimeout(timer);await update(false);busy('Making films');try{const o=opts(),r=await ask({t:'pdf',opt:{widthIn:o.widthIn,dpi:+$('dpi').value,...filmOpts()}});save(r.pdf,'application/pdf',slug()+(DEMO?'-films-demo.pdf':'-films.pdf'));window.lastStats=r.stats;if(DEMO)say('Films saved with a demo watermark. The full version saves them clean.')}catch(e){say('Couldn\'t make the films: '+e.message+'. Try a lower printer resolution.')}busy('');$('export').disabled=false};
+$('proof').onclick=()=>{shut();if(!S.sep)return;const {w,h}=S.sep,W=1600,H=Math.round(W*h/w),m=100,c=document.createElement('canvas');c.width=W+m*2;c.height=H+m*2;const g=c.getContext('2d');g.fillStyle=hex(S.shirt);g.fillRect(0,0,c.width,c.height);g.putImageData(draw(W,H,0,0,w/W,null),m,m);c.toBlob(b=>save(b,'image/png',slug()+'-proof.png'))};
 
 // ---- controls ----
 SHIRTS.forEach(([n,c])=>{const b=document.createElement('button');b.style.background=hex(c);b.title=n;b.setAttribute('aria-label',n+' shirt');b.onclick=()=>shirt(c);b._c=c;$('shirts').append(b)});
 {const l=document.createElement('label');l.title='Any color';l.innerHTML='<input type="color" value="#1c1d20" aria-label="Any shirt color">';l.firstChild.onchange=e=>shirt(rgb(e.target.value));$('shirts').append(l)}
-function shirt(c){S.shirt=c;const r=document.documentElement.style;r.setProperty('--shirt',hex(c));r.setProperty('--on-shirt',dark(c)?'#f2f3f3':'#17191b');[...$('shirts').querySelectorAll('button')].forEach(b=>b.setAttribute('aria-pressed',b._c.join()===c.join()));
+function shirt(c){paintShirt(c);
   if(S.img){S.inks.forEach(k=>{const d=dress(k.rgb);k.shirt=d.shirt;k.base=d.base});if(S.inks.length&&S.inks.every(i=>i.shirt))S.inks.forEach(i=>i.shirt=false);$('ub').checked=dark(c);drawInks();update(true)}}
+function paintShirt(c){S.shirt=c;const r=document.documentElement.style;r.setProperty('--shirt',hex(c));r.setProperty('--on-shirt',dark(c)?'#f2f3f3':'#17191b');[...$('shirts').querySelectorAll('button')].forEach(b=>b.setAttribute('aria-pressed',b._c.join()===c.join()))}
 shirt(S.shirt);
 $('mode').onclick=e=>{const v=e.target.dataset.v;if(!v)return;setMode(v);update(true)};
 $('count').onchange=()=>pickInks(+$('count').value);$('bg').onchange=$('bgin').onchange=()=>{$('bgin').disabled=!$('bg').checked;pickInks(+$('count').value)};
 $('add').onclick=()=>{const k=dress([255,255,255]);k.shirt=false;S.inks.push(k);drawInks();update(true)};
-$('wi').onchange=()=>{const w=val('wi',1,24,11);$('wi').value=w;if(S.img)$('hi').value=(w*S.img.height/S.img.width).toFixed(2);update(true)};
-$('hi').onchange=()=>{if(!S.img)return;const w=Math.min(24,Math.max(1,val('hi',1,40,11)*S.img.width/S.img.height));$('wi').value=w.toFixed(2);$('hi').value=(w*S.img.height/S.img.width).toFixed(2);update(true)};
-$('speck').onchange=()=>update(true);for(const i of['choke','trap'])$(i).onchange=()=>update(false);$('ub').onchange=()=>{drawInks();update(false)};for(const i of['lpi','ang'])$(i).onchange=()=>{notes();paint()};
+$('wi').onchange=()=>{$('wi').value=long(wide());high();update(true)};
+$('hi').onchange=()=>{if(!S.img)return;$('wi').value=long(Math.min(24,Math.max(1,inch('hi',.25,60,11)*S.img.width/S.img.height)));high();update(true)};
+$('unit').onchange=()=>{const w=parseFloat($('wi').value)/(cm()?1:2.54)||11;$('wi').value=long(w);units();high();update(true)};
+$('trimx').onchange=async()=>{busy('Opening');await prepare();high();fit();await update(true);hist=[snap()];future=[];buttons()};
+$('undo').onclick=()=>step(hist);$('redo').onclick=()=>step(future);
+$('helpb').onclick=()=>$('help').showModal();$('helpx').onclick=()=>$('help').close();$('help').onclick=e=>{if(e.target===$('help'))$('help').close()};
+addEventListener('keydown',e=>{const t=e.target,typing=t.matches('input:not([type=checkbox]):not([type=color]),select,textarea'),k=e.key.toLowerCase();
+  if(k==='escape'){shut();picking(false);return}if($('help').open)return;
+  if((e.metaKey||e.ctrlKey)&&k==='z'&&!t.matches('input[type=text]')){e.preventDefault();step(e.shiftKey?future:hist);return}if((e.metaKey||e.ctrlKey)&&k==='y'&&!typing){e.preventDefault();step(future);return}
+  if(typing||e.metaKey||e.ctrlKey||e.altKey)return;if(k==='?'){$('help').showModal();return}if(!S.sep)return;
+  if(k==='p')go('print');else if(k==='o')go('orig');else if(k==='+'||k==='=')zoom(1.6);else if(k==='-')zoom(1/1.6);else if(k==='0'){fit();paint()}else if(/^[1-9]$/.test(k)&&S.plates[k-1])go(key(S.plates[k-1]))});
+$('speck').onchange=()=>update(true);for(const i of['choke','trap'])$(i).onchange=()=>update(false);$('ub').onchange=()=>{drawInks();update(false)};for(const i of['lpi','ang','shape'])$(i).onchange=()=>{notes();paint();mark()};$('thin').onchange=()=>update(false);for(const i of['copies','dpi','mir','job','paper'])$(i).addEventListener('change',()=>{notes();mark()});
 $('open').onclick=$('open2').onclick=()=>$('file').click();$('file').onchange=e=>{const f=e.target.files[0];if(f)load(f,f.name);e.target.value=''};
 $('sample').onclick=()=>{const b=atob(SAMPLE.split(',')[1]),u=Uint8Array.from(b,c=>c.charCodeAt(0));load(new Blob([u],{type:'image/png'}),'Graveyard Shift.png')};
 addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)load(f,f.name)});
 addEventListener('paste',e=>{const f=[...e.clipboardData.files][0];if(f)load(f,f.name||'Pasted art.png')});
 // remember shop settings between jobs
-const KEEP=['paper','dpi','lpi','ang','choke','trap','mir'];
+const KEEP=['paper','dpi','lpi','ang','shape','choke','trap','thin','mir','unit'];
 const keep=()=>{try{localStorage.setItem('burnready',JSON.stringify(Object.fromEntries(KEEP.map(i=>[i,$(i).type==='checkbox'?$(i).checked:$(i).value]))))}catch(_){}};
 try{const o=JSON.parse(localStorage.getItem('burnready')||'{}');for(const i of KEEP)if(i in o){if($(i).type==='checkbox')$(i).checked=!!o[i];else{const was=$(i).value;$(i).value=o[i];if(!$(i).value)$(i).value=was}}}catch(_){}
-for(const i of KEEP)$(i).addEventListener('change',keep);$('paper').addEventListener('change',notes);
+for(const i of KEEP)$(i).addEventListener('change',keep);units();if(cm())$('wi').value=long(11);
 if(DEMO&&BUY){$('buy').href=BUY;$('buy').hidden=false}
 notes();
 </script>

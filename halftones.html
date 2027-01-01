@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Halftones for screen printing: LPI, angle and dot shape | Burnready</title>
+<meta name="description" content="How halftones work in screen printing, with a live preview of lines per inch, angle and dot shape, and settings to start with for shirts."><link rel="canonical" href="https://loganboss9801.github.io/burnready/halftones.html"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin><meta name="theme-color" content="#1c1d20"><meta property="og:type" content="website"><meta property="og:site_name" content="Burnready"><meta property="og:title" content="Halftones for screen printing: LPI, angle and dot shape | Burnready"><meta property="og:description" content="How halftones work in screen printing, with a live preview of lines per inch, angle and dot shape, and settings to start with for shirts."><meta property="og:url" content="https://loganboss9801.github.io/burnready/halftones.html"><meta property="og:image" content="https://loganboss9801.github.io/burnready/share.jpg"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Burnready","item":"https://loganboss9801.github.io/burnready/"},{"@type":"ListItem","position":2,"name":"Free tools","item":"https://loganboss9801.github.io/burnready/tools.html"},{"@type":"ListItem","position":3,"name":"Halftones for screen printing","item":"https://loganboss9801.github.io/burnready/halftones.html"}]}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Halftones for screen printing","url":"https://loganboss9801.github.io/burnready/halftones.html","description":"How halftones work in screen printing, with a live preview of lines per inch, angle and dot shape, and settings to start with for shirts.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<style>@font-face{font-family:Archivo;src:url(archivo.woff2) format('woff2');font-weight:400 900;font-stretch:100% 125%;font-display:swap}
+:root{--shirt:#1c1d20;--ink:#17191b;--cream:#f3e6c8;--gold:#f6b52c;--teal:#2fa79b;--red:#e8451f;--film:#fbfcfc}
+*{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font:400 18px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--shirt)}
+::selection{background:var(--ink);color:var(--gold)}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+h1,h2{font-stretch:125%;font-weight:850;letter-spacing:-.03em;line-height:.98;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.7rem,6.3vw,5.8rem)}h2{font-size:clamp(2rem,4.3vw,3.7rem)}h3{font-size:1.2rem;font-weight:750;margin:0 0 .3em;line-height:1.25}
+p{margin:0 0 1em;max-width:66ch;text-wrap:pretty}a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:.08em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(20px,4vw,48px)}
+.band{padding:clamp(64px,9vw,128px) 0}
+.btn{display:inline-block;font-weight:750;font-size:1.06rem;text-decoration:none;padding:.85em 1.4em;border-radius:7px;background:var(--gold);color:var(--ink);transition:background .16s,color .16s}
+.btn:hover{background:#ffc94f}.btn.line{background:none;box-shadow:inset 0 0 0 2px currentColor;color:inherit}.btn.line:hover{background:#ffffff1f}
+.btn.dark{background:var(--ink);color:#fff}.btn.dark:hover{background:#000}
+nav{display:flex;gap:8px 28px;align-items:center;padding:22px 0;flex-wrap:wrap}nav a{text-decoration:none;font-weight:600}nav a:hover{text-decoration:underline}nav .logo{font-weight:850;font-stretch:115%;font-size:1.25rem;letter-spacing:-.02em;margin-right:auto;display:flex;gap:9px;align-items:center}
+.top{background:var(--gold)}.top h1{font-size:clamp(2.3rem,5.4vw,4.6rem);max-width:17ch;padding:clamp(30px,5vw,70px) 0 clamp(44px,6vw,84px)}
+article{background:#fbfcfc;padding:clamp(48px,7vw,90px) 0}article .wrap{max-width:820px}article h2{font-size:clamp(1.6rem,3vw,2.2rem);margin:1.7em 0 .5em;line-height:1.08}article li{margin:.35em 0}
+article table{margin:1.2em 0}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid #17191b33}
+.end{background:var(--teal);padding:clamp(48px,7vw,90px) 0}.end p{margin:1em 0 1.4em;font-size:1.15rem}
+.calc{background:#e9eeee;padding:26px clamp(18px,3vw,30px);border-radius:10px;margin:1.4em 0 2.4em}.calc label{display:block;font-weight:650;margin:0 0 6px}.calc .in{display:flex;flex-wrap:wrap;gap:18px 26px}.calc input:not([type=checkbox]),.calc select{font:inherit;width:140px;padding:9px 11px;border:1px solid #17191b80;border-radius:6px;background:#fff;color:inherit;font-variant-numeric:tabular-nums}.calc output{display:block;margin-top:20px;font-size:1.25rem;font-weight:700;line-height:1.35}.calc output small{display:block;font-size:1rem;font-weight:400;margin-top:4px}
+.more{border-top:2px solid var(--ink);margin-top:3em;padding-top:1.2em}.more a{font-weight:650}
+article figure{margin:1.6em 0}article figure img{display:block;width:min(100%,380px);background:#000;filter:invert(1);border:1px solid #333;border-radius:8px;padding:14px;box-sizing:border-box}article figcaption{margin-top:8px;font-size:.95rem}
+.skip{position:absolute;left:-999px;background:#fff;color:var(--ink);padding:10px 16px;z-index:9}.skip:focus{left:10px;top:10px}
+.cards{list-style:none;margin:1.4em 0 2.2em!important;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}.cards li{margin:0!important}.cards a{display:block;height:100%;background:#e9eeee;border-radius:10px;padding:18px 20px;text-decoration:none;transition:background .16s}.cards a:hover{background:#dbe3e4}.cards b{display:block;font-size:1.12rem;line-height:1.25;margin-bottom:4px}.cards span{font-size:1rem;line-height:1.4;display:block}
+.calc h3{margin:1.3em 0 .7em}.calc h3:first-child{margin-top:0}.calc select{width:auto;min-width:140px;max-width:100%;height:2.72em}.calc input:not([type=checkbox]){height:2.72em}.calc .in{align-items:end}.calc .in>div{max-width:230px}.tick{margin:16px 0 0}.calc .tick label{font-weight:600;margin:0;display:flex;gap:9px;align-items:baseline}.calc canvas{display:block;width:100%;height:auto;margin-top:22px;border-radius:6px}.calc .btn{font:inherit;font-weight:750;border:0;cursor:pointer;margin:0 8px 8px 0}.calc .btn.line:hover{background:#17191b14}
+.fine{font-size:.94rem}.scroll{overflow-x:auto}.scroll table{min-width:560px}.calc .scroll table{min-width:480px}tr.on{font-weight:750;background:#f6b52c3d}tr.on td:first-child{padding-left:8px}
+article figure.plain canvas{display:block;width:min(100%,430px);height:auto;border:1px solid #17191b40;border-radius:6px;background:#fff}
+article details{border-bottom:1px solid #17191b33;padding:15px 0}article details summary{font-weight:700;cursor:pointer}article details p{margin:.6em 0 0}
+footer{background:var(--shirt);color:#d9d9d4;padding:clamp(40px,5vw,64px) 0;font-size:.98rem}footer .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}footer b{display:block;margin-bottom:8px;color:#fff}footer a{display:block;padding:4px 0;text-decoration:none}footer a:hover{text-decoration:underline}
+@media(max-width:700px){footer .cols{grid-template-columns:1fr}nav{gap:4px 18px;padding:16px 0}nav .logo{flex-basis:100%}nav a[href='help.html']{display:none}footer a{padding:7px 0}}
+nav a[aria-current]{text-decoration:underline;text-decoration-thickness:.14em}
+</style></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap"><nav aria-label="Main"><a class="logo" href="index.html"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M11 1v20M1 11h20"/><circle cx="11" cy="11" r="6"/></svg>Burnready</a><a href="tools.html">Free tools</a><a href="guides.html">Guides</a><a href="compare.html">Compare</a><a href="help.html">Help</a><a class="keep" href="demo.html">Free demo</a></nav><h1>Halftones for screen printing</h1></div></header>
+<main><article id="main"><div class="wrap">
+<p>A screen can't print half a color. Ink goes through or it doesn't. Halftones fake the in-between shades with dots: big dots look dark, small dots look light, and from a few feet away your eye blends them.</p>
+<div class="calc"><div class="in"><div><label for="lpi">Lines per inch</label><input id="lpi" type="number" min="10" max="85" value="30"></div><div><label for="ang">Angle, degrees</label><input id="ang" type="number" min="0" max="90" step="0.5" value="22.5"></div><div><label for="sh">Dot shape</label><select id="sh"><option value="round">Round</option><option value="ellipse">Ellipse</option><option value="line">Line</option></select></div></div>
+<canvas id="cv" width="1440" height="480" role="img" aria-label="Live preview of a halftone fading from light to solid"></canvas><output id="o" for="lpi ang sh"></output></div>
+<h2>Lines per inch</h2><p>This sets how fine the dots are. Higher numbers look smoother but are harder to hold on a screen. On shirts, 35 to 55 covers most work, and 45 is a good first try. Your mesh has to keep up: use <a href="mesh-count.html">four to five times the line count</a>.</p>
+<h2>Angle</h2><p>If the rows of dots line up with the threads of the mesh, you get moiré, a wavy pattern across the print. An angle of 22.5 degrees keeps them apart and is widely recommended for shirts. For spot colors you can use the same angle on every screen.</p>
+<h2>Dot shape</h2><ul><li><strong>Round</strong> is the usual choice and holds up well in light areas.</li><li><strong>Ellipse</strong> dots join up in one direction first, then the other. That makes the jump around the middle tones less sudden.</li><li><strong>Line</strong> is a look rather than a way to hide the dots.</li></ul>
+<h2>Why prints come out darker than the screen</h2><p>Ink spreads when it's pressed into fabric, so every dot prints a bit bigger than it is on film. Middle tones gain the most. Lighten the middle of your artwork slightly, and check it on a test print rather than on a monitor.</p>
+<h2>Keep the ends in mind</h2><p>The lightest dots can vanish, and the darkest areas can fill in. Artwork with a full range from light to dark survives that better than artwork that depends on very faint shading.</p>
+<p class="more">Next: <a href="test-film.html">print a free halftone test film</a> or <a href="mesh-count.html">pick a mesh</a>.</p>
+<script>// Burnready separation engine. No dependencies. Runs in a browser, a worker, or Node.
+function burnreadyEngine() {
+  const SHIRT = 255;
+
+  // ---------- colour ----------
+  const lin = new Float32Array(256);
+  for (let i = 0; i < 256; i++) { const c = i / 255; lin[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  function lab(r, g, b) {
+    const R = lin[r], G = lin[g], B = lin[b];
+    const x = f((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047);
+    const y = f(0.2126 * R + 0.7152 * G + 0.0722 * B);
+    const z = f((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  }
+  const dE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+  const NAMES = [['White',255,255,255],['Cream',244,230,200],['Light gray',200,200,200],['Gray',128,128,128],['Charcoal',64,64,66],['Black',12,12,12],
+    ['Red',208,32,40],['Dark red',125,20,28],['Coral',240,110,95],['Pink',242,150,180],['Hot pink',230,40,125],['Orange',240,115,30],['Burnt orange',185,80,30],
+    ['Gold',235,175,45],['Yellow',250,220,50],['Tan',205,170,125],['Brown',110,68,40],['Lime',160,205,60],['Green',35,145,70],['Forest green',20,75,45],
+    ['Mint',160,220,190],['Teal',20,130,130],['Turquoise',50,190,195],['Light blue',140,195,230],['Royal blue',35,80,185],['Navy',25,35,80],['Purple',95,45,140],['Lavender',180,155,215],['Maroon',90,20,45]]
+    .map(n => ({ name: n[0], lab: lab(n[1], n[2], n[3]) }));
+  function nameOf(rgb) { const l = lab(...rgb); let b = NAMES[0], d = 1e9; for (const n of NAMES) { const e = dE(l, n.lab); if (e < d) { d = e; b = n; } } return b.name; }
+
+  // ---------- background ----------
+  // Returns {clear: Uint8Array (1 = no artwork here), bg: [r,g,b]|null, kind}
+  function findBackground(img) {
+    const { data, width: w, height: h } = img, n = w * h;
+    const clear = new Uint8Array(n);
+    let transparent = 0;
+    for (let i = 0; i < n; i++) if (data[i * 4 + 3] < 128) { clear[i] = 1; transparent++; }
+    if (transparent > n * 0.002) {
+      const faint = new Uint8Array(n); let fade = 0; // fade: glows and soft shadows, as a share of the visible art
+      for (let i = 0; i < n; i++) { const a = data[i*4+3]; if (a < 10) faint[i] = 1; else if (a < 240 && i > w && i < n - w && Math.abs(data[i*4-1] - a) < 24 && Math.abs(data[i*4+7] - a) < 24 && Math.abs(data[(i-w)*4+3] - a) < 24 && Math.abs(data[(i+w)*4+3] - a) < 24) fade++; }
+      let seen = 0; for (let i = 0; i < n; i++) if (!faint[i]) seen++;
+      return { clear, faint, fade: seen ? fade / seen : 0, bg: null, kind: 'transparent' };
+    }
+    const counts = new Map(), edge = [];
+    for (let x = 0; x < w; x++) edge.push(x, (h - 1) * w + x);
+    for (let y = 1; y < h - 1; y++) edge.push(y * w, y * w + w - 1);
+    for (const i of edge) { const k = (data[i*4] >> 4) << 8 | (data[i*4+1] >> 4) << 4 | data[i*4+2] >> 4; const c = counts.get(k) || [0,0,0,0]; c[0]++; c[1]+=data[i*4]; c[2]+=data[i*4+1]; c[3]+=data[i*4+2]; counts.set(k, c); }
+    let top = null; for (const c of counts.values()) if (!top || c[0] > top[0]) top = c;
+    const bg = [1,2,3].map(j => Math.round(top[j] / top[0]));
+    const near = i => { const a = data[i*4]-bg[0], b = data[i*4+1]-bg[1], c = data[i*4+2]-bg[2]; return a*a + b*b + c*c < 28*28*3; };
+    let hit = 0; for (const i of edge) if (near(i)) hit++;
+    // A real background is flat. Full-bleed photos and gradients can have similar edges, but they drift.
+    let flat = 0; for (const i of edge) if (Math.abs(data[i*4]-bg[0]) < 10 && Math.abs(data[i*4+1]-bg[1]) < 10 && Math.abs(data[i*4+2]-bg[2]) < 10) flat++;
+    if (hit < edge.length * 0.6 || flat < edge.length * 0.5) return { clear, bg: null, kind: 'none' };
+    const stack = new Int32Array(n); let sp = 0;
+    for (const i of edge) if (!clear[i] && near(i)) { clear[i] = 1; stack[sp++] = i; }
+    while (sp) {
+      const i = stack[--sp], x = i % w;
+      if (x > 0 && !clear[i-1] && near(i-1)) { clear[i-1] = 1; stack[sp++] = i-1; }
+      if (x < w-1 && !clear[i+1] && near(i+1)) { clear[i+1] = 1; stack[sp++] = i+1; }
+      if (i >= w && !clear[i-w] && near(i-w)) { clear[i-w] = 1; stack[sp++] = i-w; }
+      if (i < n-w && !clear[i+w] && near(i+w)) { clear[i+w] = 1; stack[sp++] = i+w; }
+    }
+    // Same colour anywhere, including letter holes and gaps the edges can't reach.
+    const everywhere = new Uint8Array(n); for (let i = 0; i < n; i++) if (clear[i] || near(i)) everywhere[i] = 1;
+    return { clear, everywhere, bg, kind: 'solid' };
+  }
+
+  // ---------- palette ----------
+  // Distance from colour c to the straight line between a and b. Small means c could just be a blend of the two.
+  function offLine(c, a, b) {
+    const u = [b[0]-a[0], b[1]-a[1], b[2]-a[2]], L = u[0]*u[0] + u[1]*u[1] + u[2]*u[2]; if (L < 1) return 999;
+    const t = ((c[0]-a[0])*u[0] + (c[1]-a[1])*u[1] + (c[2]-a[2])*u[2]) / L; if (t < 0.04 || t > 0.96) return 999;
+    return Math.hypot(a[0]+t*u[0]-c[0], a[1]+t*u[1]-c[1], a[2]+t*u[2]-c[2]);
+  }
+
+  // Returns inks light to dark. The array also carries .shade: the share of the art that no flat ink matches (gradients, photos).
+  function suggestInks(img, clear, want, bg) {
+    const { data, width: w, height: h } = img, bins = new Map();
+    const step = Math.max(1, Math.floor(Math.sqrt(w * h / 700000)));
+    let all = 0, flat = 0, grain = 0;
+    for (let y = 1; y < h - 1; y += step) for (let x = 1; x < w - 1; x += step) {
+      const i = y * w + x; if (clear && clear[i]) continue;
+      const p = i * 4; let m = 0;
+      for (const q of [p - 4, p + 4, p - w * 4, p + w * 4]) m = Math.max(m, Math.abs(data[p]-data[q]), Math.abs(data[p+1]-data[q+1]), Math.abs(data[p+2]-data[q+2]));
+      const k = (data[p] >> 3) << 10 | (data[p+1] >> 3) << 5 | data[p+2] >> 3;
+      let c = bins.get(k); if (!c) bins.set(k, c = [0,0,0,0,0,0]);
+      c[0]++; c[1]+=data[p]; c[2]+=data[p+1]; c[3]+=data[p+2]; all++; if (m <= 20) { c[4]++; flat++; if (m) grain++; }
+      // Slope: the colour is partway from one neighbour to the opposite one, so it is a soft edge. Real inks are plateaus or crests.
+      else if (x > 1 && y > 1 && x < w - 2 && y < h - 2) for (const g of [4, 4*w, 4*w + 4, 4*w - 4]) {
+        let dot = 0, A = 0, B = 0; for (let v = 0; v < 3; v++) { const a = data[p-2*g+v] - data[p+v], b = data[p+2*g+v] - data[p+v]; dot += a*b; A += a*a; B += b*b; }
+        if (A > 1600 && B > 1600 && dot < -0.5 * Math.sqrt(A * B)) { c[5]++; break; }
+      }
+    }
+    if (!all) return [];
+    const every = [...bins.values()].map(c => { const rgb = [1,2,3].map(j => Math.round(c[j] / c[0])); return { all: c[0], flat: c[4], slope: c[5], n: 0, rgb, lab: lab(...rgb) }; });
+    
+    for (const p of every) p.n = flat < 200 ? p.all - p.slope : p.flat;
+    let total = 0; for (const p of every) total += p.n; if (!total) return [every[0].rgb];
+    const pts = every.filter(p => p.n).sort((a, b) => b.n - a.n).slice(0, 4000);
+    const run = k => {
+      const cen = [pts[0].lab.slice()];
+      const d = pts.map(p => dE(p.lab, cen[0]));
+      while (cen.length < k) {
+        let bi = -1, bv = 0;
+        for (let i = 0; i < pts.length; i++) { if (d[i] < 9) continue; const v = Math.sqrt(pts[i].n) * d[i]; if (v > bv) { bv = v; bi = i; } }
+        if (bi < 0) break;
+        cen.push(pts[bi].lab.slice());
+        for (let i = 0; i < pts.length; i++) d[i] = Math.min(d[i], dE(pts[i].lab, cen[cen.length - 1]));
+      }
+      let own = [];
+      for (let it = 0; it < 12; it++) {
+        const s = cen.map(() => [0,0,0,0]);
+        own = pts.map(p => { let b = 0, bd = 1e9; cen.forEach((c, j) => { const e = dE(p.lab, c); if (e < bd) { bd = e; b = j; } }); s[b][0]+=p.n; for (let a=0;a<3;a++) s[b][a+1]+=p.n*p.lab[a]; return b; });
+        s.forEach((v, j) => { if (v[0]) cen[j] = [v[1]/v[0], v[2]/v[0], v[3]/v[0]]; });
+      }
+      const out = []; let close = 0;
+      cen.forEach((c, j) => {
+        // use the most common real colour in the group, not the muddy average
+        let best = null, weight = 0;
+        pts.forEach((p, i) => { if (own[i] === j) { weight += p.n; if (!best || p.n > best.n) best = p; } });
+        if (best) out.push({ rgb: best.rgb, lab: best.lab, weight });
+      });
+      for (const p of pts) if (out.some(o => dE(o.lab, p.lab) < 15)) close += p.n;
+      return { out, fit: close / total };
+    };
+    const tidy = list => { // drop near-duplicates; a much smaller near-duplicate is usually JPEG noise
+      const kept = [];
+      for (const o of list.sort((a, b) => b.weight - a.weight)) if (!kept.some(m => { const e = dE(m.lab, o.lab); return e < 8 || (e < 12 && o.weight < m.weight * 0.35) || (e < 16 && o.weight < m.weight * 0.08) || (e < 28 && o.weight < m.weight * 0.03 && o.flat < o.weight * 0.8); })) kept.push(o);
+      return kept;
+    };
+    let inks, base = null;
+    if (want) inks = tidy(run(want).out);
+    else {
+      let r; for (let k = 1; k <= 6; k++) { r = run(k); if (r.fit > 0.985) break; }
+      inks = tidy(r.out);
+      const soft = c => { let A = 0, S = 0; for (const p of every) if (dE(p.lab, c) < 12) { A += p.all; S += p.slope; } return S > A * 0.22; };
+      // JPEG smears colour around edges. The smear is a thin fringe, close to a bigger ink, that never forms a solid patch.
+      const jpeg = grain > flat * 0.05;
+      const body = c => {
+        const on = i => dE(lab(data[i*4], data[i*4+1], data[i*4+2]), c) < 14; let n = 0, core = 0;
+        for (let y = 1; y < h - 1; y += step) for (let x = 1; x < w - 1; x += step) {
+          const i = y * w + x; if ((clear && clear[i]) || !on(i)) continue; n++;
+          if ([i-1,i+1,i-w,i+w,i-w-1,i-w+1,i+w-1,i+w+1].every(on)) core++;
+        }
+        return { n, core: n ? core / n : 0 };
+      };
+      const fringe = () => {
+        for (const o of inks) o.body = o.body || body(o.lab);
+        for (const o of inks.slice().sort((a, b) => a.body.n - b.body.n)) {
+          if (inks.length < 2 || o.body.core > 0.13) continue;
+          if (o.body.n < all * 0.002 || inks.some(q => q !== o && q.body.n > o.body.n * 1.5 && dE(q.lab, o.lab) < 36)) inks = inks.filter(q => q !== o);
+        }
+      };
+      const prune = () => {
+        for (const o of inks) { o.weight = 0; o.flat = 0; }
+        for (const p of every) { let b = null, bd = 1e9; for (const o of inks) { const e = dE(p.lab, o.lab); if (e < bd) { bd = e; b = o; } } if (b) { b.weight += p.all; b.flat += p.flat; } }
+        inks = tidy(inks);
+        for (const o of inks.slice().sort((a, b) => a.weight - b.weight)) if (inks.length > 1 && soft(o.lab)) inks = inks.filter(q => q !== o);
+        if (jpeg) fringe();
+      };
+      prune(); base = inks.slice();
+      // Then look for real colours that got left out: small accents, thin borders, a seventh or eighth ink.
+      const need = Math.max(24 / (step * step), all * 0.0006), tried = [];
+      while (inks.length < 10 && tried.length < 40) {
+        const left = every.filter(p => p.all > p.slope && inks.every(o => dE(o.lab, p.lab) > 24) && (!bg || dE(lab(...bg), p.lab) > 14) && tried.every(t => dE(t, p.lab) > 8));
+        let seed = null, bw = 0;
+        for (const p of left.sort((a, b) => b.all - b.slope - a.all + a.slope).slice(0, 300)) { let g = 0; for (const q of left) if (dE(p.lab, q.lab) < 14) g += q.all - q.slope; if (g > bw) { bw = g; seed = p; } }
+        if (!seed || bw < need) break;
+        tried.push(seed.lab); if (soft(seed.lab)) continue;
+        const group = left.filter(q => dE(seed.lab, q.lab) < 14); let pick = seed, F = 0, A = 0;
+        for (const q of group) { F += q.flat; A += q.all; if (q.flat + q.all > pick.flat + pick.all) pick = q; }
+        if (F < A * 0.5 && bg) { // thin shapes: their true colour is the one furthest from the background
+          const far = p => Math.hypot(p.rgb[0]-bg[0], p.rgb[1]-bg[1], p.rgb[2]-bg[2]);
+          let seen = 0; for (const p of left.filter(p => p === seed || offLine(seed.rgb, bg, p.rgb) < 16).sort((a, b) => far(b) - far(a))) { seen += p.all; if (seen >= bw * 0.1) { pick = p; break; } }
+        }
+        inks.push({ rgb: pick.rgb, lab: pick.lab, weight: bw });
+      }
+      prune();
+    }
+    let off = 0, seen = 0; for (const p of every) { seen += p.flat; if (inks.every(o => dE(o.lab, p.lab) > 7)) off += p.flat; }
+    const shade = seen > all * 0.3 ? off / seen : 0;
+    if (base && shade > 0.3) inks = base; // shaded art mixes its in-between colours from dots, so extra screens add little
+    const res = inks.sort((a, b) => b.lab[0] - a.lab[0]).map(o => o.rgb); res.shade = shade;
+    return res;
+  }
+
+  // ---------- separation ----------
+  // inks: [{rgb, shirt, base}] in print order. mode: 'solid' | 'shaded'
+  // small: {img, back} of the original file when img is an enlarged copy of it.
+  function separate(img, back, opt, small) {
+    const { data, width: w, height: h } = img, n = w * h, inks = opt.inks, K = inks.length;
+    // Enclosed background (the hole in an A) is shirt, unless one of the inks really is that colour (the white of an eye).
+    const inside = back.kind === 'solid' && (opt.removeInside || !inks.some(i => dE(lab(...i.rgb), lab(...back.bg)) < 10));
+    const pick = (b, im) => opt.removeBg === false && b.kind === 'solid' ? new Uint8Array(b.clear.length) : inside && b.everywhere ? enclosed(b, im) : opt.mode === 'shaded' && b.faint || b.clear;
+    const clear = pick(back, img);
+    function enclosed(b, im) {
+      const close = inks.map(i => i.rgb).filter(c => dE(lab(...c), lab(...b.bg)) < 45); if (!close.length) return b.everywhere;
+      const out = b.everywhere.slice(), d = im.data, far = (p, q) => (d[p]-q[0])**2 + (d[p+1]-q[1])**2 + (d[p+2]-q[2])**2;
+      for (let i = 0; i < out.length; i++) if (out[i] && !b.clear[i]) { const m = far(i * 4, b.bg); for (const c of close) if (far(i * 4, c) < m) { out[i] = 0; break; } }
+      return out;
+    }
+    const useBg = back.kind === 'solid' && opt.removeBg !== false;
+    if (opt.mode === 'shaded') return shaded(data, w, h, n, inks, K, clear, useBg, opt.shirtRgb);
+    const bg = useBg ? back.bg : null; let guide = null;
+    if (small && K && small.back.kind === back.kind) { const q = small.img; guide = { data: q.data, w: q.width, h: q.height, label: solid(q.data, q.width, q.height, q.width * q.height, inks, K, pick(small.back, q), bg, 0, null, true).label }; }
+    return solid(data, w, h, n, inks, K, clear, bg, opt.speck || 0, guide);
+  }
+
+  function solid(data, w, h, n, inks, K, clear, bg, speck, guide, raw) {
+    const cols = inks.map(i => i.rgb); if (bg) cols.push(bg);
+    const labs = cols.map(c => lab(...c)), BG = bg ? K : -1;
+    if (!K) return { w, h, K, mode: 'solid', label: new Uint8Array(n).fill(SHIRT) };
+    const lut = new Uint8Array(32768).fill(254);
+    const nearest = (r, g, b) => {
+      const k = (r >> 3) << 10 | (g >> 3) << 5 | b >> 3; if (lut[k] !== 254) return lut[k];
+      const l = lab((r & 248) + 4, (g & 248) + 4, (b & 248) + 4); let bi = 0, bd = 1e9;
+      for (let j = 0; j < K; j++) { const e = dE(l, labs[j]); if (e < bd) { bd = e; bi = j; } }
+      return lut[k] = bi;
+    };
+    const first = new Uint8Array(n), out = new Uint8Array(n);
+    if (guide) enlarge(guide, data, w, h, cols, clear, bg ? BG : -1, out);
+    else {
+    for (let i = 0; i < n; i++) first[i] = clear[i] ? (bg ? BG : SHIRT) : nearest(data[i*4], data[i*4+1], data[i*4+2]);
+    // A pixel is sure of itself when it sits in a patch of its own colour and matches the ink closely.
+    const sure = new Uint8Array(n);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, l = first[i]; if (clear[i]) { sure[i] = 1; continue; }
+      let c = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x+dx, Y = y+dy; if (X>=0&&Y>=0&&X<w&&Y<h&&first[Y*w+X]===l) c++; }
+      const q = cols[l], a = data[i*4]-q[0], b = data[i*4+1]-q[1], d = data[i*4+2]-q[2];
+      sure[i] = c >= 5 && a*a + b*b + d*d < 60*60 ? 1 : 0;
+    }
+    const seen = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x; if (sure[i]) { out[i] = first[i]; continue; }
+      seen.length = 0;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const X = x+dx, Y = y+dy; if (X<0||Y<0||X>=w||Y>=h) continue; const j = Y*w+X; if (sure[j] && first[j] !== SHIRT && !seen.includes(first[j])) seen.push(first[j]); }
+      // Soft edge pixel? If its colour lies on the line between two neighbouring inks it is a blend, not a real colour.
+      const r = data[i*4], g = data[i*4+1], b = data[i*4+2]; let pick = first[i], bd = 34*34;
+      for (let p = 0; p < seen.length; p++) for (let q = p + 1; q < seen.length; q++) {
+        const A = cols[seen[p]], B = cols[seen[q]], ux = B[0]-A[0], uy = B[1]-A[1], uz = B[2]-A[2], L = ux*ux+uy*uy+uz*uz; if (L < 1) continue;
+        let t = ((r-A[0])*ux + (g-A[1])*uy + (b-A[2])*uz) / L; t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const ex = A[0]+t*ux-r, ey = A[1]+t*uy-g, ez = A[2]+t*uz-b, e = ex*ex+ey*ey+ez*ez;
+        if (e < bd) { bd = e; pick = t < 0.5 ? seen[p] : seen[q]; }
+      }
+      out[i] = pick;
+    }
+    }
+    if (bg && !guide && grainy(data, w, h)) { settle(out, w, h, BG, labs); if (raw) { slivers(out, data, w, h, cols); despeckle(out, w, h, 4); } }
+    if (raw) return { label: out };
+    if (speck > 1) despeckle(out, w, h, speck);
+    for (let i = 0; i < n; i++) { const l = out[i]; if (l === BG || (l < K && inks[l].shirt)) out[i] = SHIRT; }
+    return { w, h, K, mode: 'solid', label: out };
+  }
+
+  // JPEG noise: areas that should be flat, but aren't.
+  function grainy(data, w, h) {
+    const step = Math.max(1, Math.floor(Math.sqrt(w * h / 200000))); let flat = 0, grain = 0;
+    for (let y = 1; y < h - 1; y += step) for (let x = 1; x < w - 1; x += step) {
+      const p = (y * w + x) * 4; let m = 0; for (const q of [p + 4, p + w * 4]) m = Math.max(m, Math.abs(data[p]-data[q]), Math.abs(data[p+1]-data[q+1]), Math.abs(data[p+2]-data[q+2]));
+      if (m <= 20) { flat++; if (m) grain++; }
+    }
+    return grain > flat * 0.05;
+  }
+
+  // Cream ink on a white background: noise flips pixels between the two. A sliver of one that touches a bigger patch of the other joins it.
+  function settle(out, w, h, BG, labs) {
+    const n = w * h;
+    for (let j = 0; j < BG; j++) {
+      if (dE(labs[j], labs[BG]) > 25) continue;
+      const id = new Int32Array(n).fill(-1), st = new Int32Array(n), size = [], core = [], big = [], from = [];
+      for (let s = 0; s < n; s++) {
+        const l = out[s]; if (id[s] >= 0 || (l !== j && l !== BG)) continue;
+        const k = size.length; let a = 0, b = 0, c = 0; st[b++] = s; id[s] = k;
+        while (a < b) {
+          const i = st[a++], x = i % w, y = i / w | 0; let same = 0;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (x+dx >= 0 && x+dx < w && y+dy >= 0 && y+dy < h && out[i + dy*w + dx] === l) same++;
+          if (same === 9) c++;
+          for (const q of [x ? i-1 : -1, x < w-1 ? i+1 : -1, i-w, i+w]) if (q >= 0 && q < n && id[q] < 0 && out[q] === l) { id[q] = k; st[b++] = q; }
+        }
+        size.push(b); core.push(c); big.push(0); from.push(l);
+      }
+      const meet = (p, q) => { const a = id[p], b = id[q]; if (a < 0 || b < 0 || a === b) return; big[a] = Math.max(big[a], size[b]); big[b] = Math.max(big[b], size[a]); };
+      for (let i = 0; i < n; i++) { if (i % w < w - 1) meet(i, i + 1); if (i < n - w) meet(i, i + w); }
+      for (let i = 0; i < n; i++) { const k = id[i]; if (k >= 0 && core[k] < size[k] * 0.1 && big[k] > size[k]) out[i] = from[k] === j ? BG : j; }
+    }
+  }
+
+  // A tiny shape squeezed between two other colours is their smeared edge. (A real letter or dot sits inside one colour.)
+  function slivers(out, data, w, h, cols) {
+    const n = w * h, done = new Uint8Array(n), st = new Int32Array(n);
+    for (let s = 0; s < n; s++) {
+      if (done[s]) continue;
+      const l = out[s], edge = new Map(); let a = 0, b = 0, sum = 0; st[b++] = s; done[s] = 1;
+      while (a < b) {
+        const i = st[a++], x = i % w;
+        for (const q of [x ? i-1 : -1, x < w-1 ? i+1 : -1, i-w, i+w]) { if (q < 0 || q >= n) continue; if (out[q] !== l) { edge.set(out[q], (edge.get(out[q]) || 0) + 1); sum++; } else if (!done[q]) { done[q] = 1; st[b++] = q; } }
+      }
+      if (b > 16) continue;
+      const by = [...edge].filter(e => e[1] >= sum * 0.2).map(e => e[0]).filter(c => c < cols.length); if (by.length < 2) continue;
+      for (let k = 0; k < b; k++) { const p = st[k] * 4; let bd = 1e9; for (const c of by) { const q = cols[c], e = (data[p]-q[0])**2 + (data[p+1]-q[1])**2 + (data[p+2]-q[2])**2; if (e < bd) { bd = e; out[st[k]] = c; } } }
+    }
+  }
+
+  // Enlarged art: the original pixels decide which inks are present at each spot, the enlarged ones draw a smooth edge between them.
+  function enlarge(guide, data, w, h, cols, clear, BG, out) {
+    const { w: gw, h: gh, label } = guide, sets = new Array(gw * gh);
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+      const s = [label[y * gw + x]];
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x+dx, Y = y+dy; if (X<0||Y<0||X>=gw||Y>=gh) continue; const l = label[Y * gw + X]; if (!s.includes(l)) s.push(l); }
+      sets[y * gw + x] = s;
+    }
+    // Lines thinner than a pixel never reach full colour in the file. Find their centres so they print unbroken instead of as dashes.
+    const thin = BG < 0 ? null : new Uint8Array(gw * gh), thinInk = thin && new Uint8Array(gw * gh);
+    if (thin) {
+      const B = cols[BG], gd = guide.data, axes = cols.slice(0, BG).map(c => { const u = [c[0]-B[0], c[1]-B[1], c[2]-B[2]]; return [u, u[0]*u[0]+u[1]*u[1]+u[2]*u[2]]; });
+      const least = grainy(gd, gw, gh) ? 60 : 0; // noise also makes faint ridges, so a line in a JPEG needs real contrast
+      const amount = (i, j) => { const [u, L] = axes[j]; return L < 1 ? 0 : ((gd[i*4]-B[0])*u[0] + (gd[i*4+1]-B[1])*u[1] + (gd[i*4+2]-B[2])*u[2]) / L; };
+      for (let y = 2; y < gh - 2; y++) for (let x = 2; x < gw - 2; x++) {
+        const i = y * gw + x; let j = -1, be = 25*25, t = 0;
+        for (let k = 0; k < axes.length; k++) { const a = amount(i, k); if (a < 0.2 || a > 1.1) continue; const u = axes[k][0], e = (B[0]+a*u[0]-gd[i*4])**2 + (B[1]+a*u[1]-gd[i*4+1])**2 + (B[2]+a*u[2]-gd[i*4+2])**2; if (e < be) { be = e; j = k; t = a; } }
+        if (j < 0 || t * Math.sqrt(axes[j][1]) < least) continue;
+        for (const d of [1, gw, gw + 1, gw - 1]) if (amount(i-d, j) <= t + 0.02 && amount(i+d, j) <= t + 0.02 && amount(i-2*d, j) < t * 0.5 && amount(i+2*d, j) < t * 0.5) { thin[i] = Math.min(255, t * 255); thinInk[i] = j; break; }
+      }
+    }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x; if (BG < 0 && clear[i]) { out[i] = SHIRT; continue; }
+      const s = sets[Math.min(gh - 1, y * gh / h | 0) * gw + Math.min(gw - 1, x * gw / w | 0)];
+      const r = data[i*4], g = data[i*4+1], b = data[i*4+2];
+      if (thin) {
+        const X = Math.min(gw - 1, x * gw / w | 0), Y = Math.min(gh - 1, y * gh / h | 0); let T = 0, J = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const q = (Y+dy) * gw + X+dx; if (X+dx >= 0 && X+dx < gw && thin[q] > T) { T = thin[q]; J = thinInk[q]; } }
+        if (T) { const B = cols[BG], c = cols[J], ux = c[0]-B[0], uy = c[1]-B[1], uz = c[2]-B[2]; if (((r-B[0])*ux + (g-B[1])*uy + (b-B[2])*uz) / (ux*ux+uy*uy+uz*uz) > Math.min(0.5, T / 255 * 0.55) && s.every(l => l === BG || l === J)) { out[i] = J; continue; } }
+      }
+      if (s.length === 1 && s[0] !== SHIRT) { out[i] = s[0]; continue; }
+      let pick = SHIRT, bd = 1e9, only = SHIRT;
+      for (let p = 0; p < s.length; p++) { if (s[p] === SHIRT) continue; if (only === SHIRT) only = s[p];
+        for (let q = p + 1; q < s.length; q++) { if (s[q] === SHIRT) continue;
+          const A = cols[s[p]], B = cols[s[q]], ux = B[0]-A[0], uy = B[1]-A[1], uz = B[2]-A[2], L = ux*ux+uy*uy+uz*uz; if (L < 1) continue;
+          let t = ((r-A[0])*ux + (g-A[1])*uy + (b-A[2])*uz) / L; t = t < 0 ? 0 : t > 1 ? 1 : t;
+          const ex = A[0]+t*ux-r, ey = A[1]+t*uy-g, ez = A[2]+t*uz-b, e = ex*ex+ey*ey+ez*ez;
+          if (e < bd) { bd = e; pick = t < 0.5 ? s[p] : s[q]; } } }
+      out[i] = pick === SHIRT ? only : pick;
+    }
+  }
+
+  function despeckle(lab8, w, h, min) {
+    const n = w * h, done = new Uint8Array(n), st = new Int32Array(n), tally = new Int32Array(256);
+    for (let s = 0; s < n; s++) {
+      if (done[s]) continue;
+      const l = lab8[s]; let head = 0, tail = 0; st[tail++] = s; done[s] = 1; tally.fill(0);
+      while (head < tail) {
+        const i = st[head++], x = i % w;
+        const go = j => { if (lab8[j] === l) { if (!done[j]) { done[j] = 1; st[tail++] = j; } } else tally[lab8[j]]++; };
+        if (x > 0) go(i-1); if (x < w-1) go(i+1); if (i >= w) go(i-w); if (i < n-w) go(i+w);
+      }
+      if (tail < min) { let b = -1, bv = 0; for (let j = 0; j < 256; j++) if (tally[j] > bv) { bv = tally[j]; b = j; } if (b >= 0) for (let q = 0; q < tail; q++) lab8[st[q]] = b; }
+    }
+  }
+
+  // Shaded: each pixel becomes a mix of the two closest colours (inks or the shirt itself).
+  function shaded(data, w, h, n, inks, K, clear, fringe, shirtRgb) {
+    const cols = inks.map(i => i.rgb).concat([shirtRgb || [255,255,255]]), M = cols.length;
+    const lut = new Int32Array(262144).fill(-1);
+    const mix = (r, g, b) => {
+      const k = (r >> 2) << 12 | (g >> 2) << 6 | b >> 2; if (lut[k] >= 0) return lut[k];
+      let bd = 1e12, A = 0, B = 0, T = 0;
+      for (let p = 0; p < M; p++) for (let q = p; q < M; q++) {
+        const a = cols[p], c = cols[q], ux = c[0]-a[0], uy = c[1]-a[1], uz = c[2]-a[2], L = ux*ux+uy*uy+uz*uz;
+        let t = L < 1 ? 0 : ((r-a[0])*ux + (g-a[1])*uy + (b-a[2])*uz) / L; t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const ex = a[0]+t*ux-r, ey = a[1]+t*uy-g, ez = a[2]+t*uz-b, e = ex*ex+ey*ey+ez*ez + L * 0.002;
+        if (e < bd) { bd = e; A = p; B = q; T = t; }
+      }
+      if (T < 0.04) T = 0; if (T > 0.96) T = 1; // dots this small will not hold on a screen
+      return lut[k] = A << 12 | B << 8 | Math.round(T * 255);
+    };
+    // Stack order: inks that sit on the underbase first, so the base is one clean dot.
+    const order = inks.map((_, i) => i).sort((a, b) => (inks[b].base ? 1 : 0) - (inks[a].base ? 1 : 0) || a - b);
+    const cov = inks.map(() => new Uint8Array(n));
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x; if (clear[i]) continue;
+      if (fringe && ((x>0&&clear[i-1]) || (x<w-1&&clear[i+1]) || (y>0&&clear[i-w]) || (y<h-1&&clear[i+w]))) continue;
+      const m = mix(data[i*4], data[i*4+1], data[i*4+2]), A = m >> 12, B = (m >> 8) & 15, t = m & 255, al = data[i*4+3] / 255;
+      if (A < K && !inks[A].shirt) cov[A][i] += Math.round((255 - t) * al);
+      if (B < K && !inks[B].shirt) cov[B][i] += Math.round(t * al);
+    }
+    const cum = [new Uint8Array(n)], lo = new Array(K), hi = new Array(K); let baseTop = 0;
+    order.forEach((j, s) => { const c = new Uint8Array(n), p = cum[s], v = cov[j]; for (let i = 0; i < n; i++) c[i] = Math.min(255, p[i] + v[i]); cum.push(c); lo[j] = p; hi[j] = c; if (inks[j].base) baseTop = s + 1; });
+    return { w, h, K, mode: 'shaded', lo, hi, baseCov: cum[baseTop], cov };
+  }
+
+  // ---------- plates ----------
+  // Signed distance (pixels) to the edge of a mask, packed in an Int8Array. Positive = inside.
+  function signedDistance(inside, w, h, reach) {
+    const n = w * h, D = 1.41421, a = new Float32Array(n), b = new Float32Array(n), big = reach + 2;
+    for (let i = 0; i < n; i++) if (inside(i)) { a[i] = big; } else { b[i] = big; }
+    const pass = d => {
+      for (let y = 0; y < h; y++) for (let x = 0, i = y * w; x < w; x++, i++) { let v = d[i]; if (!v) continue;
+        if (x && d[i-1]+1 < v) v = d[i-1]+1; if (y) { if (d[i-w]+1 < v) v = d[i-w]+1; if (x && d[i-w-1]+D < v) v = d[i-w-1]+D; if (x<w-1 && d[i-w+1]+D < v) v = d[i-w+1]+D; } d[i] = v; }
+      for (let y = h-1; y >= 0; y--) for (let x = w-1, i = y * w + w-1; x >= 0; x--, i--) { let v = d[i]; if (!v) continue;
+        if (x<w-1 && d[i+1]+1 < v) v = d[i+1]+1; if (y<h-1) { if (d[i+w]+1 < v) v = d[i+w]+1; if (x<w-1 && d[i+w+1]+D < v) v = d[i+w+1]+D; if (x && d[i+w-1]+D < v) v = d[i+w-1]+D; } d[i] = v; }
+    };
+    pass(a); pass(b);
+    for (let i = 0; i < n; i++) a[i] = a[i] ? a[i] - 0.5 : 0.5 - b[i];
+    // Light smoothing turns stair-steps into clean curves. Hairlines and hairline gaps are left alone so they keep their width.
+    const t = new Float32Array(n), k = 127 / big, out = new Int8Array(n), hair = new Uint8Array(n);
+    for (let y = 1; y < h - 1; y++) for (let x = 1, i = y*w + 1; x < w - 1; x++, i++) {
+      const v = a[i]; if (v !== 0.5 && v !== -0.5) continue;
+      const deep = v > 0 ? j => a[j] > 0.5 : j => a[j] < -0.5;
+      if (deep(i-1) || deep(i+1) || deep(i-w) || deep(i+w) || deep(i-w-1) || deep(i-w+1) || deep(i+w-1) || deep(i+w+1)) continue;
+      for (let q = -w; q <= w; q += w) { hair[i+q-1] = 1; hair[i+q] = 1; hair[i+q+1] = 1; }
+    }
+    for (let y = 0; y < h; y++) for (let x = 0, i = y*w; x < w; x++, i++) t[i] = 0.6*a[i] + 0.2*(a[x?i-1:i] + a[x<w-1?i+1:i]);
+    for (let y = 0; y < h; y++) for (let x = 0, i = y*w; x < w; x++, i++) out[i] = Math.round(Math.max(-127, Math.min(127, k * (hair[i] ? a[i] : 0.6*t[i] + 0.2*(t[y?i-w:i] + t[y<h-1?i+w:i])))));
+    return { d: out, k };
+  }
+
+  function shrink(src, w, h, r) { // greyscale erosion
+    if (r < 1) return src;
+    const t = new Uint8Array(src.length), o = new Uint8Array(src.length);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let m = 255; for (let k = -r; k <= r; k++) { const X = x+k; const v = X<0||X>=w ? 0 : src[y*w+X]; if (v < m) m = v; } t[y*w+x] = m; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let m = 255; for (let k = -r; k <= r; k++) { const Y = y+k; const v = Y<0||Y>=h ? 0 : t[Y*w+x]; if (v < m) m = v; } o[y*w+x] = m; }
+    return o;
+  }
+
+  // opt: {widthIn, inks, underbase, chokePt, trapPt}
+  function makePlates(sep, opt) {
+    const { w, h, K } = sep, ppi = w / opt.widthIn, plates = [], inks = opt.inks;
+    const choke = (opt.chokePt || 0) / 72 * ppi, trap = (opt.trapPt || 0) / 72 * ppi, reach = Math.ceil(Math.max(choke, trap, 1)) + 1;
+    if (opt.underbase && inks.some(i => i.base && !i.shirt)) {
+      if (sep.mode === 'solid') { const s = signedDistance(i => sep.label[i] < K && inks[sep.label[i]].base, w, h, reach); plates.push({ kind: 'base', name: opt.baseName || 'Underbase white', rgb: [255,255,255], d: s.d, on: Math.max(1, Math.round(choke * s.k)) }); }
+      else plates.push({ kind: 'base', name: opt.baseName || 'Underbase white', rgb: [255,255,255], lo: new Uint8Array(w * h), hi: shrink(sep.baseCov, w, h, Math.round(choke)) });
+    }
+    inks.forEach((ink, j) => {
+      if (ink.shirt) return;
+      const p = { kind: 'ink', ink: j, name: ink.name, rgb: ink.rgb };
+      if (sep.mode === 'solid') { const s = signedDistance(i => sep.label[i] === j, w, h, reach); p.d = s.d; p.on = 0; p.trap = trap > 0 ? -Math.round(trap * s.k) : 0; p.label = sep.label; p.K = K; }
+      else { p.lo = sep.lo[j]; p.hi = sep.hi[j]; }
+      plates.push(p);
+    });
+    return plates;
+  }
+
+  // ---------- rendering ----------
+  const COS = new Float32Array(1024), SHAPES = { round: [1, 1], ellipse: [1.3, 0.7], line: [2, 0] }, RANKS = {};
+  for (let i = 0; i < 1024; i++) COS[i] = Math.cos(i / 1024 * 2 * Math.PI);
+  // Each shape gets its own rank table, so a 30% tone covers 30% whatever the dot looks like.
+  for (const [k, [A, B]] of Object.entries(SHAPES)) { const R = RANKS[k] = new Uint8Array(1025), hist = new Float64Array(1025); for (let a = 0; a < 1024; a += 2) for (let b = 0; b < 1024; b += 2) hist[Math.round((2 - COS[a] * A - COS[b] * B) * 256)]++; let c = 0; const tot = 512 * 512; for (let i = 0; i < 1025; i++) { R[i] = Math.min(254, Math.floor((c + hist[i] / 2) / tot * 255)); c += hist[i]; } }
+
+  // Fill out[0..n) with 1 where the plate is black. fx, fy in artwork pixels; ppi = artwork pixels per printed inch.
+  function renderRow(p, w, h, fy, fx0, step, n, out, ht) {
+    out.fill(0, 0, n);
+    if (fy < -0.5 || fy > h - 0.5) return;
+    const y = Math.max(0, Math.min(h - 1, fy)), y0 = Math.floor(y), y1 = Math.min(h - 1, y0 + 1), ty = y - y0, r0 = y0 * w, r1 = y1 * w;
+    const yn = Math.min(h - 1, Math.round(y)) * w;
+    let ca, sa, q; const RANK = RANKS[ht && ht.shape] || RANKS.round, [WA, WB] = SHAPES[ht && ht.shape] || SHAPES.round; if (ht) { q = ht.lpi / ht.ppi * 1024; ca = Math.cos(ht.angle * Math.PI / 180) * q; sa = Math.sin(ht.angle * Math.PI / 180) * q; }
+    for (let i = 0; i < n; i++) {
+      const fx = fx0 + i * step; if (fx < -0.5 || fx > w - 0.5) continue;
+      const x = fx < 0 ? 0 : fx > w - 1 ? w - 1 : fx, x0 = x | 0, x1 = x0 < w - 1 ? x0 + 1 : x0, tx = x - x0;
+      const a = (1-tx)*(1-ty), b = tx*(1-ty), c = (1-tx)*ty, d = tx*ty;
+      if (p.d) {
+        const v = p.d[r0+x0]*a + p.d[r0+x1]*b + p.d[r1+x0]*c + p.d[r1+x1]*d;
+        if (v >= p.on) out[i] = 1;
+        else if (p.trap && v >= p.trap) { const l = p.label[yn + Math.round(x)]; if (l < p.K && l > p.ink) out[i] = 1; } // tuck under inks printed later
+      } else {
+        const hi = p.hi[r0+x0]*a + p.hi[r0+x1]*b + p.hi[r1+x0]*c + p.hi[r1+x1]*d; if (hi < 1) continue;
+        const lo = p.lo[r0+x0]*a + p.lo[r0+x1]*b + p.lo[r1+x0]*c + p.lo[r1+x1]*d;
+        const u = Math.floor(fx * ca + fy * sa) & 1023, v = Math.floor(fy * ca - fx * sa) & 1023;
+        const s = RANK[Math.round((2 - COS[u] * WA - COS[v] * WB) * 256)];
+        if (s >= lo && s < hi) out[i] = 1;
+      }
+    }
+  }
+
+  function plateBitmap(p, sep, widthIn, dpi, ht, mirror) {
+    const { w, h } = sep, ppi = w / widthIn, W = Math.round(widthIn * dpi), H = Math.round(h / ppi * dpi), rb = (W + 7) >> 3;
+    const bits = new Uint8Array(rb * H), row = new Uint8Array(W), step = ppi / dpi, half = ht && { ...ht, ppi };
+    let black = 0;
+    for (let y = 0; y < H; y++) {
+      renderRow(p, w, h, (y + 0.5) * step - 0.5, 0.5 * step - 0.5, step, W, row, half);
+      const o = y * rb;
+      for (let x = 0; x < W; x++) if (row[mirror ? W - 1 - x : x]) { bits[o + (x >> 3)] |= 128 >> (x & 7); black++; }
+    }
+    return { bits, W, H, black };
+  }
+
+  // ---------- PDF ----------
+  async function zlib(bytes) {
+    // Feed the compressor directly. Safari can't read Blob streams when the page is opened from disk.
+    const c = new CompressionStream('deflate'), w = c.writable.getWriter(), r = c.readable.getReader(), out = []; let len = 0;
+    const fed = (async () => { for (let i = 0; i < bytes.length; i += 262144) await w.write(bytes.slice(i, i + 262144)); await w.close(); })();
+    for (;;) { const { done, value } = await r.read(); if (done) break; out.push(value); len += value.length; }
+    await fed;
+    const all = new Uint8Array(len); let o = 0; for (const v of out) { all.set(v, o); o += v.length; } return all;
+  }
+  const size2 = (w, h, cm) => cm ? `${(w * 2.54).toFixed(1)} x ${(h * 2.54).toFixed(1)} cm` : `${w.toFixed(2)} x ${h.toFixed(2)} in`;
+  const esc = s => String(s).replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/[^\x20-\x7e\xa1-\xff]/g, '?').replace(/([\\()])/g, '\\$1').replace(/[\xa1-\xff]/g, c => '\\' + c.charCodeAt(0).toString(8));
+
+  // Page size in inches: the chosen sheet, turned whichever way fits, or a custom page if the art and marks don't fit on it.
+  function fitPaper(w, h, paper) {
+    const nw = w + 1.3, nh = h + 1.3;
+    if (paper) for (const [a, b] of [[paper[0], paper[1]], [paper[1], paper[0]]]) if (nw <= a + 1e-6 && nh <= b + 1e-6) return [a, b];
+    return [w + 1.8, h + 1.8];
+  }
+
+  // Rows and columns for several copies on one film. Prefers a layout that fits the sheet, then the squarest block.
+  const GAP = 0.5;
+  function layout(w, h, n, paper) {
+    n = Math.max(1, Math.min(24, Math.round(n) || 1)); let best = null;
+    for (let c = 1; c <= n; c++) { if (n % c) continue; const r = n / c, W = c * w + (c - 1) * GAP, H = r * h + (r - 1) * GAP, page = fitPaper(W, H, paper); let fits = !paper || paper.includes(page[0]) && paper.includes(page[1]), tight = false, [pw, ph] = page;
+      // No room for marks at the sides: keep the sheet and put them all above and below the art instead.
+      if (!fits) for (const [a, b] of [[paper[0], paper[1]], [paper[1], paper[0]]]) if (!fits && W + 0.5 <= a + 1e-6 && H + 1.3 <= b + 1e-6) { fits = tight = true; pw = a; ph = b; }
+      const cost = (fits ? 0 : 1e6) + (tight ? 1e3 : 0) + Math.max(W, H); if (!best || cost < best.cost) best = { cols: c, rows: r, w: W, h: H, page: [pw, ph], fits, tight, cost }; }
+    return best;
+  }
+
+  // opt: {widthIn, dpi, paper:[w,h]|null, halftone:{lpi,angle}|null, mirror, job, demo, onPlate}
+  async function filmsPdf(plates, sep, opt) {
+    const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+    const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+    const obj = (id, body, stream) => { offs[id] = len; put(`${id} 0 obj\n`); if (stream) { put(body.replace('>>', `/Length ${stream.length} >>`) + '\nstream\n'); put(stream); put('\nendstream'); } else put(body); put('\nendobj\n'); };
+    const wPt = opt.widthIn * 72, hPt = wPt * sep.h / sep.w, N = plates.length, lay = layout(opt.widthIn, hPt / 72, opt.copies, opt.paper), sheet = lay.page, bw = lay.w * 72, bh = lay.h * 72;
+    const PW = sheet[0] * 72, PH = sheet[1] * 72, X0 = (PW - bw) / 2, Y0 = (PH - bh) / 2, G = 32.4; // G: art edge to centre of marks
+    put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
+    obj(1, '<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>');
+    obj(2, `<< /Type /Pages /Count ${N} /Kids [${plates.map((_, i) => `${4 + i * 3} 0 R`).join(' ')}] >>`);
+    obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    const stats = [];
+    for (let i = 0; i < N; i++) {
+      const p = plates[i], bm = plateBitmap(p, sep, opt.widthIn, opt.dpi, p.d ? null : opt.halftone, opt.mirror);
+      stats.push({ name: p.name, W: bm.W, H: bm.H, coverage: bm.black / (bm.W * bm.H) });
+      const F = v => v.toFixed(3), mark = (x, y) => `${F(x-13)} ${F(y)} m ${F(x+13)} ${F(y)} l ${F(x)} ${F(y-13)} m ${F(x)} ${F(y+13)} l S ${F(x-6.5)} ${F(y-6.5)} 13 13 re S\n`;
+      let c = ''; for (let a = 0; a < lay.cols; a++) for (let b = 0; b < lay.rows; b++) c += `q ${F(wPt)} 0 0 ${F(hPt)} ${F(X0 + a * (wPt + GAP * 72))} ${F(Y0 + b * (hPt + GAP * 72))} cm 0 g /Im Do Q\n`; c += '0 G 0.6 w\n';
+      if (opt.demo) {
+        c += 'q 1 g 1 G BT /F1 26 Tf\n';
+        for (let y = Y0 - 40, r = 0; y < PH; y += 74, r++) for (let x = X0 - (r % 2) * 120; x < PW; x += 250) c += `0.94 0.34 -0.34 0.94 ${F(x)} ${F(y)} Tm (BURNREADY DEMO) Tj\n`;
+        c += 'ET Q\n';
+      }
+      const m = Y0 - G, Lx = Math.min(lay.tight ? X0 : X0 - G, Math.max(24, PW / 2 - 322)); c += mark(PW / 2, m) + mark(PW / 2, PH - m) + (lay.tight ? mark(X0 + 13, PH - m) + mark(PW - X0 - 13, PH - m) : mark(X0 - G, PH / 2) + mark(PW - X0 + G, PH / 2));
+      const bits = [`${opt.job || 'Artwork'}`, p.name, `${i + 1} of ${N}`, size2(opt.widthIn, hPt / 72, opt.metric)]; if (lay.cols * lay.rows > 1) bits.push(`${lay.cols * lay.rows} copies`); if (!p.d) bits.push(`${opt.halftone.lpi} lpi @ ${opt.halftone.angle} deg`); if (opt.mirror) bits.push('MIRRORED');
+      // job and ink name bottom left, size bottom right half, both clear of the centre mark
+      const L = bits.slice(0, 3).join('  /  '), R = bits.slice(3).join('  /  '), room = PW / 2 - Lx - 26, size = Math.max(4, Math.min(9, room / (Math.max(L.length, R.length) * 0.6)));
+      c += `BT 0 g /F1 ${F(size)} Tf 1 0 0 1 ${F(Lx)} ${F(m - 3)} Tm (${esc(L)}) Tj 1 0 0 1 ${F(PW / 2 + 22)} ${F(m - 3)} Tm (${esc(R)}) Tj ET\n`;
+      const a = 4 + i * 3;
+      obj(a, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${F(PW)} ${F(PH)}] /Contents ${a+1} 0 R /Resources << /Font << /F1 3 0 R >> /XObject << /Im ${a+2} 0 R >> >> >>`);
+      obj(a + 1, '<< >>', enc.encode(c));
+      obj(a + 2, `<< /Type /XObject /Subtype /Image /Width ${bm.W} /Height ${bm.H} /ImageMask true /BitsPerComponent 1 /Decode [1 0] /Filter /FlateDecode >>`, await zlib(bm.bits));
+      if (opt.onPlate) opt.onPlate(i + 1, N);
+    }
+    const xref = len, count = 4 + N * 3;
+    put(`xref\n0 ${count}\n0000000000 65535 f \n`); for (let i = 1; i < count; i++) put(String(offs[i]).padStart(10, '0') + ' 00000 n \n');
+    put(`trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    const out = new Uint8Array(len); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+    return { pdf: out, stats, pageIn: [PW / 72, PH / 72] };
+  }
+
+  // ---------- PNG films ----------
+  const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
+  const crc32 = (...bs) => { let c = -1; for (const b of bs) for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+  const join = ps => { let n = 0; for (const p of ps) n += p.length; const o = new Uint8Array(n); n = 0; for (const p of ps) { o.set(p, n); n += p.length; } return o; };
+  const be = (...v) => { const o = new Uint8Array(v.length * 4), d = new DataView(o.buffer); v.forEach((x, i) => d.setUint32(i * 4, x)); return o; };
+
+  // One black-on-white bitmap per ink, at exact size, with the same registration marks as the PDF. Returns PNG files.
+  async function filmsPng(plates, sep, opt) {
+    const files = [], dpi = opt.dpi, M = Math.round(0.8 * dpi), g = Math.round(0.45 * dpi), h = opt.widthIn * sep.h / sep.w, lay = layout(opt.widthIn, h, opt.copies, null), enc = new TextEncoder(), N = plates.length;
+    for (let i = 0; i < N; i++) {
+      const p = plates[i], bm = plateBitmap(p, sep, opt.widthIn, dpi, p.d ? null : opt.halftone, opt.mirror), sb = (bm.W + 7) >> 3, gap = Math.round(GAP * dpi);
+      const BW = lay.cols * bm.W + (lay.cols - 1) * gap, BH = lay.rows * bm.H + (lay.rows - 1) * gap, W = BW + 2 * M, H = BH + 2 * M, rb = (W + 7) >> 3, raw = new Uint8Array((rb + 1) * H).fill(255);
+      for (let y = 0; y < H; y++) raw[y * (rb + 1)] = 0;
+      const dot = (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) raw[y * (rb + 1) + 1 + (x >> 3)] &= ~(128 >> (x & 7)); };
+      const box = (x, y, w, h) => { for (let b = Math.round(y); b < Math.round(y + h); b++) for (let a = Math.round(x); a < Math.round(x + w); a++) dot(a, b); };
+      for (let a = 0; a < lay.cols; a++) for (let b = 0; b < lay.rows; b++) { const ox = M + a * (bm.W + gap), oy = M + b * (bm.H + gap); for (let y = 0; y < bm.H; y++) for (let k = 0; k < sb; k++) { const v = bm.bits[y * sb + k]; if (v) for (let t = 0; t < 8; t++) if (v & (128 >> t)) { if (opt.demo && ((k * 8 + t + y) % Math.round(dpi * 0.75)) < dpi * 0.07) continue; dot(ox + k * 8 + t, oy + y); } } }
+      const L = Math.round(0.18 * dpi), T = Math.max(1, Math.round(dpi / 120)), Q = Math.round(0.09 * dpi);
+      for (const [x, y] of [[W / 2, M - g], [W / 2, H - M + g], [M - g, H / 2], [W - M + g, H / 2]]) { box(x - L, y - T / 2, 2 * L, T); box(x - T / 2, y - L, T, 2 * L); box(x - Q, y - Q, 2 * Q, T); box(x - Q, y + Q - T, 2 * Q, T); box(x - Q, y - Q, T, 2 * Q); box(x + Q - T, y - Q, T, 2 * Q); }
+      const chunk = (t, d) => { const n = enc.encode(t); return join([be(d.length), n, d, be(crc32(n, d))]); }, ppm = Math.round(dpi / 0.0254);
+      const png = join([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', join([be(W, H), new Uint8Array([1, 0, 0, 0, 0])])), chunk('pHYs', join([be(ppm, ppm), new Uint8Array([1])])), chunk('IDAT', await zlib(raw)), chunk('IEND', new Uint8Array(0))]);
+      files.push({ name: `${String(i + 1).padStart(2, '0')}-${p.name.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'ink'}.png`, data: png, W, H });
+      if (opt.onPlate) opt.onPlate(i + 1, N);
+    }
+    return files;
+  }
+
+  // Plain uncompressed zip. PNGs are compressed already.
+  function zip(files) {
+    const enc = new TextEncoder(), parts = [], dir = []; let at = 0;
+    for (const f of files) {
+      const n = enc.encode(f.name), c = crc32(f.data), head = (sig, extra) => { const o = new Uint8Array(extra ? 46 : 30), d = new DataView(o.buffer); d.setUint32(0, sig, true); let k = 4; if (extra) { d.setUint16(4, 20, true); k = 6; } d.setUint16(k, 20, true); d.setUint16(k + 2, 2048, true); d.setUint16(k + 8, 0x21, true); d.setUint32(k + 10, c, true); d.setUint32(k + 14, f.data.length, true); d.setUint32(k + 18, f.data.length, true); d.setUint16(k + 22, n.length, true); if (extra) d.setUint32(42, at, true); return o; };
+      dir.push(head(0x02014b50, 1), n); const a = [head(0x04034b50), n, f.data]; parts.push(...a); for (const x of a) at += x.length;
+    }
+    const d = join(dir), e = new Uint8Array(22), v = new DataView(e.buffer); v.setUint32(0, 0x06054b50, true); v.setUint16(8, files.length, true); v.setUint16(10, files.length, true); v.setUint32(12, d.length, true); v.setUint32(16, at, true);
+    return join([...parts, d, e]);
+  }
+
+  // ---------- job sheet ----------
+  // Share of the print area each plate covers.
+  function coverage(plates, sep, widthIn) {
+    return plates.map(p => { if (p.d) { const b = plateBitmap(p, sep, widthIn, Math.min(150, Math.round(2000 / widthIn)), null, false); return b.black / (b.W * b.H); } let t = 0; for (let i = 0; i < p.hi.length; i++) t += Math.max(0, p.hi[i] - p.lo[i]); return t / 255 / p.hi.length; });
+  }
+  // One letter or A4 page for the press: picture, order, ink colours, printed area, and blanks to fill in by hand.
+  // o: {job, shirt:{name,rgb}, widthIn, heightIn, metric, a4, copies, mode, halftone, choke, trap, date, jpeg, jw, jh, rows:[{name,rgb,cover,base}]}
+  function jobSheet(o) {
+    const enc = new TextEncoder(), parts = [], offs = []; let len = 0; const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+    const W = o.a4 ? 595 : 612, H = o.a4 ? 842 : 792, L = 42, R = W - 42, F = v => v.toFixed(2), col = c => c.map(v => (v / 255).toFixed(3)).join(' ');
+    const wide = (s, z, b) => String(s).length * z * (b ? 0.58 : 0.53), cut = (s, z, room, b) => { s = String(s); while (s.length > 1 && wide(s, z, b) > room) s = s.slice(0, -1); return s; };
+    let c = ''; const text = (x, y, s, z, b, g) => { c += `BT ${g || '0.09 0.1 0.11'} rg /F${b ? 1 : 2} ${z} Tf 1 0 0 1 ${F(x)} ${F(y)} Tm (${esc(s)}) Tj ET\n`; }, line = (y, w) => { c += `0.6 0.63 0.65 RG ${w || 0.5} w ${F(L)} ${F(y)} m ${F(R)} ${F(y)} l S\n`; }, soft = '0.34 0.36 0.38';
+    text(L, H - 62, cut(o.job || 'Artwork', 22, R - L - 110, true), 22, true); text(R - 92, H - 60, o.date || '', 10, false, soft); line(H - 76, 1.2);
+    const box = 236, k = Math.min(box / o.jw, box / o.jh), iw = o.jw * k, ih = o.jh * k, top = H - 92;
+    c += `q ${F(iw)} 0 0 ${F(ih)} ${F(L)} ${F(top - ih)} cm /Im Do Q\n`;
+    const facts = [['Shirt', o.shirt.name], ['Print size', size2(o.widthIn, o.heightIn, o.metric)], ['Screens', String(o.rows.length)], ['Style', o.mode === 'shaded' ? 'Shaded, halftone dots' : 'Solid colors']];
+    if (o.mode === 'shaded') facts.push(['Halftone', `${o.halftone.lpi} lpi at ${o.halftone.angle} degrees`], ['Mesh to start with', `${Math.round(o.halftone.lpi * 4 / 5) * 5} to ${o.halftone.lpi * 5}`]); else facts.push(['Trap', `${o.trap} pt`]);
+    if (o.rows.some(r => r.base)) facts.push(['Underbase choke', `${o.choke} pt`]); if (o.copies > 1) facts.push(['Copies on each film', String(o.copies)]);
+    facts.forEach(([a, b], i) => { const y = top - 9 - i * 29; text(L + box + 24, y, a, 9, false, soft); text(L + box + 24, y - 12.5, cut(b, 11.5, R - L - box - 24, true), 11.5, true); });
+    let y = top - Math.max(ih, facts.length * 29) - 34; const X = [L, L + 20, L + 206, L + 306, L + 366, L + 446], rh = Math.min(30, (y - 150) / (o.rows.length + 1));
+    ['', 'Print order', 'Printed area', 'Mesh', 'Squeegee', 'Flash'].forEach((t, i) => { if (t) text(i === 1 ? L : X[i], y, t, 9, true); }); line(y - 7, 1.2); y -= 7;
+    o.rows.forEach((r, i) => { const m = y - rh / 2 - 4; text(L, m, String(i + 1), 11, true); c += `${col(r.rgb)} rg 0.4 0.42 0.44 RG 0.6 w ${F(X[1])} ${F(m - 4)} 16 16 re B\n`; text(X[1] + 24, m, cut(r.name, 11, 104, true), 11, true); text(X[1] + 130, m, '#' + r.rgb.map(v => v.toString(16).padStart(2, '0')).join(''), 9, false, soft);
+      const A = r.cover * o.widthIn * o.heightIn * (o.copies || 1); text(X[2], m, o.metric ? `${(A * 6.4516).toFixed(0)} sq cm` : `${A.toFixed(A < 10 ? 1 : 0)} sq in`, 11); for (const j of [3, 4, 5]) c += `0.6 0.63 0.65 RG 0.5 w ${F(X[j])} ${F(m - 3)} m ${F(Math.min(R, X[j] + (j === 5 ? 82 : 52)))} ${F(m - 3)} l S\n`; y -= rh; line(y); });
+    y -= 26; text(L, y, 'Notes', 9, true); for (let i = 0; i < 4 && y - 24 * (i + 1) > 46; i++) line(y - 24 * (i + 1));
+    text(L, 28, 'Made with Burnready. Colors on screen are a guide: match inks to a printed swatch.', 8, false, soft);
+    const obj = (id, body, stream) => { offs[id] = len; put(`${id} 0 obj\n`); if (stream) { put(body.replace('>>', `/Length ${stream.length} >>`) + '\nstream\n'); put(stream); put('\nendstream'); } else put(body); put('\nendobj\n'); };
+    put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, '<< /Type /Pages /Count 1 /Kids [3 0 R] >>');
+    obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> /XObject << /Im 7 0 R >> >> >>`);
+    obj(4, '<< >>', enc.encode(c)); obj(5, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'); obj(6, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+    obj(7, `<< /Type /XObject /Subtype /Image /Width ${o.jw} /Height ${o.jh} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode >>`, o.jpeg);
+    const xr = len; put('xref\n0 8\n0000000000 65535 f \n'); for (let i = 1; i < 8; i++) put(String(offs[i]).padStart(10, '0') + ' 00000 n \n'); put(`trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`);
+    return join(parts);
+  }
+
+  // ---------- thin details ----------
+  // Marks solid-ink areas narrower than minPt, which are easy to lose when a screen is washed out.
+  // An area counts only if it's a real line: corners that merely taper are ignored. Returns {map, inks:[share of each ink]}.
+  function thinSpots(sep, inks, widthIn, minPt) {
+    if (sep.mode !== 'solid') return null;
+    const { w, h, label } = sep, n = w * h, r = minPt / 72 * (w / widthIn) / 2, map = new Uint8Array(n), out = inks.map(() => 0); if (r < 0.75) return { map, inks: out, tooCoarse: true };
+    const reach = Math.ceil(r) + 2, seen = new Uint8Array(n), stack = new Int32Array(n);
+    inks.forEach((ink, j) => {
+      if (ink.shirt) return; let total = 0; for (let i = 0; i < n; i++) if (label[i] === j) total++; if (!total) return;
+      const a = signedDistance(i => label[i] === j, w, h, reach), core = a.d, lim = r * a.k, keep = new Uint8Array(n); for (let i = 0; i < n; i++) if (core[i] >= lim) keep[i] = 1;
+      const b = signedDistance(i => keep[i] === 1, w, h, reach), far = -(r + 0.9) * b.k, bad = i => label[i] === j && !keep[i] && b.d[i] < far; let t = 0;
+      for (let s = 0; s < n; s++) { if (seen[s] || !bad(s)) continue; let sp = 0, c = 0, x0 = w, x1 = 0, y0 = h, y1 = 0; stack[sp++] = s; seen[s] = 1; const first = [];
+        while (sp) { const i = stack[--sp], x = i % w, y = (i - x) / w; c++; first.push(i); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          for (const q of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]) if (q >= 0 && !seen[q] && bad(q)) { seen[q] = 1; stack[sp++] = q; } }
+        if (Math.max(x1 - x0, y1 - y0) + 1 >= r * 5) { t += c; for (const i of first) map[i] = 1; } }
+      out[j] = t / total;
+    });
+    return { map, inks: out };
+  }
+
+  return { layout, filmsPng, zip, coverage, jobSheet, thinSpots, SHIRT, lab, dE, nameOf, findBackground, suggestInks, separate, makePlates, renderRow, plateBitmap, fitPaper, filmsPdf };
+}
+
+</script>
+<script>
+const $=i=>document.getElementById(i),E=burnreadyEngine(),cv=$('cv'),g=cv.getContext('2d'),W=cv.width,H=cv.height;
+// The same dots the app prints: a fade from 2% to 98%, drawn with 240 pixels to the inch, twice per pixel.
+const w=W,h=H,p={lo:new Uint8Array(w*h),hi:new Uint8Array(w*h)};for(let y=0;y<h;y++)for(let x=0;x<w;x++)p.hi[y*w+x]=5+x/(w-1)*245;
+function go(){const num=(i,lo,hi,d)=>{const v=parseFloat($(i).value);return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d},lpi=num('lpi',10,85,30),angle=num('ang',0,90,22.5),im=g.createImageData(W,H),r=new Uint8Array(W*2),ht={lpi,angle,shape:$('sh').value,ppi:240},a=new Float32Array(W);
+  for(let y=0,q=0;y<H;y++){a.fill(0);for(const s of[-.25,.25]){E.renderRow(p,w,h,y+s,-.25,.5,W*2,r,ht);for(let x=0;x<W;x++)a[x]+=(r[x*2]+r[x*2+1])/4}for(let x=0;x<W;x++,q+=4){const v=a[x];im.data[q]=251-v*228;im.data[q+1]=252-v*227;im.data[q+2]=252-v*225;im.data[q+3]=255}}
+  g.putImageData(im,0,0);$('o').textContent=`${lpi} lines per inch suits about ${Math.round(lpi*4/5)*5} to ${Math.round(lpi)*5} mesh.`;const s=document.createElement('small');s.textContent='The preview is 6 inches of film, enlarged or shrunk to fit your window.';$('o').append(s)}
+for(const i of['lpi','ang','sh'])$(i).oninput=go;go();
+</script>
+
+</div></article>
+<section class="end"><div class="wrap"><h2>Turn your art into halftones</h2><p>Open a photo or gradient in Burnready, choose Shaded, and zoom in on the dots for each ink. The demo is free.</p><a class="btn dark" href="demo.html">Open the free demo</a></div></section></main>
+<footer><div class="wrap cols"><div><b>Burnready</b><a href="demo.html">Free demo</a><a href="index.html#cost">Cost</a><a href="compare.html">Compare software</a><a href="help.html">Help</a><a href="terms.html">Refunds, license, privacy</a></div><div><b>Free tools</b><a href="test-film.html">Free test film for screen printers</a><a href="price-calculator.html">Screen printing price calculator</a><a href="halftones.html">Halftones for screen printing</a><a href="exposure-test.html">Screen exposure step test</a><a href="registration-marks.html">Free registration marks</a><a href="calculator.html">Halftone and mesh calculator</a></div><div><b>Guides</b><a href="guide.html">How to make film positives for screen printing</a><a href="separate-colors.html">How to separate colors without Photoshop</a><a href="underbase.html">Underbase, choke and trap</a><a href="mesh-count.html">Which mesh count should I use?</a><a href="print-sizes.html">T-shirt print sizes and placement</a><a href="compare.html">Color separation software, compared</a></div></div></footer>
+</body></html>
