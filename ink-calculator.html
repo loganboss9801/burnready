@@ -225,7 +225,7 @@ function burnreadyEngine() {
       for (const o of list.sort((a, b) => b.weight - a.weight)) if (!kept.some(m => { const e = dE(m.lab, o.lab); return e < 8 || (e < 12 && o.weight < m.weight * 0.35) || (e < 16 && o.weight < m.weight * 0.08) || (e < 28 && o.weight < m.weight * 0.03 && o.flat < o.weight * 0.8); })) kept.push(o);
       return kept;
     };
-    let inks, base = null, noisy = false;
+    let inks, base = null, noisy = false; const dropped = []; // colours judged to be JPEG smear: offered to the user, never printed unasked
     if (want) inks = tidy(run(want).out);
     else {
       let r; for (let k = 1; k <= 6; k++) { r = run(k); if (r.fit > 0.985) break; }
@@ -296,8 +296,8 @@ function burnreadyEngine() {
         for (const o of inks) { o.weight = 0; o.flat = 0; }
         for (const p of every) { let b = null, bd = 1e9; for (const o of inks) { const e = dE(p.lab, o.lab); if (e < bd) { bd = e; b = o; } } if (b) { b.weight += p.all; b.flat += p.flat; } }
         inks = tidy(inks);
-        for (const o of inks.slice().sort((a, b) => a.weight - b.weight)) if (inks.length > 1 && soft(o.lab)) inks = inks.filter(q => q !== o);
-        if (jpeg) fringe();
+        for (const o of inks.slice().sort((a, b) => a.weight - b.weight)) if (inks.length > 1 && soft(o.lab)) { inks = inks.filter(q => q !== o); dropped.push(o); }
+        const had = inks; if (jpeg) fringe(); dropped.push(...had.filter(o => !inks.includes(o)));
       };
       prune(); base = inks.slice();
       // Then look for real colours that got left out: small accents, thin borders, a seventh or eighth ink.
@@ -307,7 +307,7 @@ function burnreadyEngine() {
         let seed = null, bw = 0;
         for (const p of left.sort((a, b) => b.all - b.slope - a.all + a.slope).slice(0, 300)) { let g = 0; for (const q of left) if (dE(p.lab, q.lab) < 14) g += q.all - q.slope; if (g > bw) { bw = g; seed = p; } }
         if (!seed || bw < need) break;
-        tried.push(seed.lab); if (soft(seed.lab)) continue;
+        tried.push(seed.lab); if (soft(seed.lab)) { dropped.push({ rgb: seed.rgb, lab: seed.lab, weight: bw }); continue; }
         const group = left.filter(q => dE(seed.lab, q.lab) < 14); let pick = seed, F = 0, A = 0;
         for (const q of group) { F += q.flat; A += q.all; if (q.flat + q.all > pick.flat + pick.all) pick = q; }
         if (F < A * 0.5 && bg) { // thin shapes: their true colour is the one furthest from the background
@@ -348,7 +348,8 @@ function burnreadyEngine() {
     if (shade <= 0.2 && seen > all * 0.3 && !blurry && fading(every, inks, bg) > seen * 0.2) shade = 0.5;
     if (shade > 0.2) { // The shirt shows through where no dots print, so it is a free colour. That only works for fades into the background if the two match: white art on a black shirt needs white ink.
       const e = blurry ? [] : ends(every, bg && shirt && dE(lab(...bg).slice(), lab(...shirt)) >= 16 ? null : bg, want); if (e.length) inks = e; else if (base) inks = base; }
-    const res = inks.sort((a, b) => b.lab[0] - a.lab[0]).map(o => o.rgb); res.shade = shade;
+    const res = inks.sort((a, b) => b.lab[0] - a.lab[0]).map(o => o.rgb); res.shade = shade; res.maybe = [];
+    if (noisy && shade <= 0.2 && w * h < 200000) for (const o of dropped.sort((a, b) => b.weight - a.weight)) if (res.maybe.length < 3 && inks.every(q => dE(q.lab, o.lab) >= 20) && (!bg || dE(lab(...bg), o.lab) >= 20) && res.maybe.every(q => dE(lab(...q), o.lab) >= 20)) res.maybe.push(o.rgb);
     return res;
   }
 
