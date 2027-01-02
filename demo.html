@@ -52,7 +52,7 @@ main.film{background:#fff;color:#17191b}
 .tabs button:hover{border-color:currentColor}.tabs button[aria-selected=true]{background:var(--on-shirt);color:var(--shirt)}main.film .tabs button[aria-selected=true]{background:#17191b;color:#fff}
 .tabs i{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1px #8888}
 #view{flex:1;min-height:0;position:relative}canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
-.ico.big{width:34px;height:34px;border:1px solid #aeb5b9;border-radius:6px;background:var(--field);color:var(--ink)}.pair{display:flex;gap:6px}
+.ico.big{width:34px;height:34px;border:1px solid #aeb5b9;border-radius:6px;background:var(--field);color:var(--ink)}.pair{display:flex;gap:6px}#maybe button{width:30px;height:30px;border-radius:50%;border:1px solid #0005;cursor:pointer;padding:0}
 .menu{position:relative}.pop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--field);border:1px solid #aeb5b9;border-radius:8px;box-shadow:0 10px 30px #0003;padding:6px;width:290px}
 .pop button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:5px;padding:8px 10px;cursor:pointer;font-weight:600}.pop button:hover:not([disabled]){background:#e9edee}.pop button[disabled]{opacity:.45;cursor:default}.pop small{display:block;font-weight:400;color:var(--soft);font-size:12.5px}
 .link{border:0;background:none;padding:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer;color:inherit;font-weight:600}
@@ -96,7 +96,7 @@ body.drag main::after{content:"Drop to open";position:absolute;inset:10px;border
     <div class="row" id="inrow"><label for="bgin">Also inside the artwork</label><input type="checkbox" id="bgin"></div></section>
   <section><h2>Inks, in print order</h2>
     <div class="row"><label for="count">Number of inks</label><select id="count"><option value="0">Auto</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
-    <ol id="list"></ol><p class="pair"><button class="btn" id="add">Add an ink</button><button class="btn" id="pick">Pick from art</button></p></section>
+    <ol id="list"></ol><p class="pair"><button class="btn" id="add">Add an ink</button><button class="btn" id="pick">Pick from art</button></p><div id="maybe" hidden><p class="hint" id="maybet">This JPEG is small, so these could be real colors or just blur. Click one to add it as an ink.</p><p class="pair" role="group" aria-labelledby="maybet"></p></div></section>
 </aside>
 <main id="stage">
   <div class="tabs" role="tablist" id="tabs"></div>
@@ -311,7 +311,7 @@ function burnreadyEngine() {
       for (const o of list.sort((a, b) => b.weight - a.weight)) if (!kept.some(m => { const e = dE(m.lab, o.lab); return e < 8 || (e < 12 && o.weight < m.weight * 0.35) || (e < 16 && o.weight < m.weight * 0.08) || (e < 28 && o.weight < m.weight * 0.03 && o.flat < o.weight * 0.8); })) kept.push(o);
       return kept;
     };
-    let inks, base = null, noisy = false;
+    let inks, base = null, noisy = false; const dropped = []; // colours judged to be JPEG smear: offered to the user, never printed unasked
     if (want) inks = tidy(run(want).out);
     else {
       let r; for (let k = 1; k <= 6; k++) { r = run(k); if (r.fit > 0.985) break; }
@@ -382,8 +382,8 @@ function burnreadyEngine() {
         for (const o of inks) { o.weight = 0; o.flat = 0; }
         for (const p of every) { let b = null, bd = 1e9; for (const o of inks) { const e = dE(p.lab, o.lab); if (e < bd) { bd = e; b = o; } } if (b) { b.weight += p.all; b.flat += p.flat; } }
         inks = tidy(inks);
-        for (const o of inks.slice().sort((a, b) => a.weight - b.weight)) if (inks.length > 1 && soft(o.lab)) inks = inks.filter(q => q !== o);
-        if (jpeg) fringe();
+        for (const o of inks.slice().sort((a, b) => a.weight - b.weight)) if (inks.length > 1 && soft(o.lab)) { inks = inks.filter(q => q !== o); dropped.push(o); }
+        const had = inks; if (jpeg) fringe(); dropped.push(...had.filter(o => !inks.includes(o)));
       };
       prune(); base = inks.slice();
       // Then look for real colours that got left out: small accents, thin borders, a seventh or eighth ink.
@@ -393,7 +393,7 @@ function burnreadyEngine() {
         let seed = null, bw = 0;
         for (const p of left.sort((a, b) => b.all - b.slope - a.all + a.slope).slice(0, 300)) { let g = 0; for (const q of left) if (dE(p.lab, q.lab) < 14) g += q.all - q.slope; if (g > bw) { bw = g; seed = p; } }
         if (!seed || bw < need) break;
-        tried.push(seed.lab); if (soft(seed.lab)) continue;
+        tried.push(seed.lab); if (soft(seed.lab)) { dropped.push({ rgb: seed.rgb, lab: seed.lab, weight: bw }); continue; }
         const group = left.filter(q => dE(seed.lab, q.lab) < 14); let pick = seed, F = 0, A = 0;
         for (const q of group) { F += q.flat; A += q.all; if (q.flat + q.all > pick.flat + pick.all) pick = q; }
         if (F < A * 0.5 && bg) { // thin shapes: their true colour is the one furthest from the background
@@ -434,7 +434,8 @@ function burnreadyEngine() {
     if (shade <= 0.2 && seen > all * 0.3 && !blurry && fading(every, inks, bg) > seen * 0.2) shade = 0.5;
     if (shade > 0.2) { // The shirt shows through where no dots print, so it is a free colour. That only works for fades into the background if the two match: white art on a black shirt needs white ink.
       const e = blurry ? [] : ends(every, bg && shirt && dE(lab(...bg).slice(), lab(...shirt)) >= 16 ? null : bg, want); if (e.length) inks = e; else if (base) inks = base; }
-    const res = inks.sort((a, b) => b.lab[0] - a.lab[0]).map(o => o.rgb); res.shade = shade;
+    const res = inks.sort((a, b) => b.lab[0] - a.lab[0]).map(o => o.rgb); res.shade = shade; res.maybe = [];
+    if (noisy && shade <= 0.2 && w * h < 200000) for (const o of dropped.sort((a, b) => b.weight - a.weight)) if (res.maybe.length < 3 && inks.every(q => dE(q.lab, o.lab) >= 20) && (!bg || dE(lab(...bg), o.lab) >= 20) && res.maybe.every(q => dE(lab(...q), o.lab) >= 20)) res.maybe.push(o.rgb);
     return res;
   }
 
@@ -948,7 +949,7 @@ const SHIRTS=[['Black',[28,29,32]],['White',[250,250,250]],['Charcoal',[74,77,82
 // ---- worker (falls back to this page if the browser blocks workers) ----
 const core=(E,post)=>{let img,back,pal,pback,sep,plates;return async m=>{
   if(m.t==='img'){img=m.img;back=E.findBackground(img);pal=m.small||img;pback=m.small?E.findBackground(pal):back;post({t:'img',id:m.id,kind:back.kind,bg:back.bg})}
-  if(m.t==='inks'){const none=m.removeBg===false||pback.kind!=='solid'&&pback.kind!=='transparent',inks=E.suggestInks(pal,none?null:m.inside&&pback.everywhere||pback.clear,m.want,none?null:pback.bg,m.shirt);post({t:'inks',id:m.id,inks:[...inks],shade:Math.max(inks.shade||0,pback.fade>.12?1:0)})}
+  if(m.t==='inks'){const none=m.removeBg===false||pback.kind!=='solid'&&pback.kind!=='transparent',inks=E.suggestInks(pal,none?null:m.inside&&pback.everywhere||pback.clear,m.want,none?null:pback.bg,m.shirt);post({t:'inks',id:m.id,inks:[...inks],maybe:inks.maybe||[],shade:Math.max(inks.shade||0,pback.fade>.12?1:0)})}
   if(m.t==='sep'){if(m.redo||!sep)sep=E.separate(img,back,m.opt,pal!==img?{img:pal,back:pback}:null);plates=E.makePlates(sep,m.opt);post({t:'sep',id:m.id,w:sep.w,h:sep.h,mode:sep.mode,plates})}
   if(m.t==='png'){const f=await E.filmsPng(plates,sep,{...m.opt,onPlate:(i,n)=>post({t:'prog',i,n})});post({t:'png',id:m.id,zip:E.zip(f),files:f.map(x=>[x.name,x.W,x.H])})}
   if(m.t==='cover')post({t:'cover',id:m.id,cover:E.coverage(plates,sep,m.widthIn)});
@@ -996,7 +997,7 @@ async function load(blob,name,job){
     S.name=name.replace(/\.[^.]+$/,'');$('fname').textContent=name;$('job').value=S.name.slice(0,40);
     $('bgrow').hidden=$('inrow').hidden=S.kind!=='solid';$('bg').checked=true;$('bgin').checked=false;$('bgin').disabled=false;$('count').value='0';
     document.body.classList.remove('empty');for(const i of['proof','export','sheetb','pngs','jobf'])$(i).disabled=false;
-    fit();if(job){restore(job.set);S.tab='print';await update(true)}else{high();setMode('solid');await pickInks(0,true)}if(old())return;
+    fit();S.maybe=[];if(job){restore(job.set);S.tab='print';await update(true)}else{high();setMode('solid');await pickInks(0,true)}if(old())return;
     if(!job){if(!S.plates.length)say(S.kind==='transparent'?'This file is empty: every part of it is see-through.':'This file is all one color, so it was taken for the background. If that is the design, untick "Remove the background".');else if(await cutOff(blob))say('This PNG looks cut off, so part of the art may be missing. Try copying or exporting it again.')}
     hist=[snap()];buttons();return true
   }catch(e){if(me<opening)return;busy('');say(cant(name)||'Couldn\'t open that image. It may be damaged; try exporting it again as a PNG.')}finally{URL.revokeObjectURL(url)}
@@ -1028,7 +1029,7 @@ function onShirt(inks){if(S.picked)return;const art=inks.filter(c=>S.kind!=='sol
   if(S.shirt!==to)paintShirt(to);if(gone)say(`Opened on a white shirt, because ${lost===art.length?'this art':'the black in this art'} wouldn't show on a black one. You can change it under Shirt.`)}
 async function pickInks(want,fresh){const im=S.img;busy('Finding the inks');const find=()=>ask({t:'inks',want,removeBg:$('bg').checked,inside:$('bgin').checked,shirt:S.shirt});let r=await find();if(im!==S.img)return;const seen={};
   if(fresh&&r.shade>SHADY){setMode('shaded');say('This art has soft shading, so it opened with halftones. For flat shapes, choose Solid colors.')}
-  if(fresh){const was=S.shirt;onShirt(r.inks);if(S.shirt!==was&&S.mode==='shaded'){r=await find();if(im!==S.img)return}S.auto=new Set()}S.shade=r.shade;S.inks=r.inks.map(dress);if(fresh&&S.mode==='solid'&&S.kind==='solid'&&S.bg)holes();for(const i of S.inks){seen[i.name]=(seen[i.name]||0)+1;if(seen[i.name]>1)i.name+=' '+seen[i.name]}
+  if(fresh){const was=S.shirt;onShirt(r.inks);if(S.shirt!==was&&S.mode==='shaded'){r=await find();if(im!==S.img)return}S.auto=new Set()}S.shade=r.shade;S.maybe=r.maybe;S.inks=r.inks.map(dress);if(fresh&&S.mode==='solid'&&S.kind==='solid'&&S.bg)holes();for(const i of S.inks){seen[i.name]=(seen[i.name]||0)+1;if(seen[i.name]>1)i.name+=' '+seen[i.name]}
   if(S.inks.length&&S.inks.every(i=>i.shirt))S.inks.forEach(i=>i.shirt=false);
   if(fresh&&S.mode==='shaded'&&S.kind==='solid'&&S.bg){const k=S.inks.find(i=>!i.shirt&&E.dE(E.lab(...i.rgb),E.lab(...S.bg))<10);if(k)say(`This art has soft shading, so it opened with halftones. ${k.name} is the background color, but it's also part of the art, so it was kept as an ink.`)}
   S.auto.add(inkList());$('ub').checked=dark(S.shirt);S.tab='print';drawInks();await update(true)}
@@ -1076,7 +1077,9 @@ function drawInks(){const L=$('list');L.textContent='';S.inks.forEach((k,i)=>{co
   n.onchange=()=>{k.name=n.value.trim()||E.nameOf(k.rgb);update(false)};
   s.onchange=()=>{k.shirt=s.value==='shirt';k.base=s.value==='base';drawInks();update(true)};
   li.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='eye'){k.hide=!k.hide;drawInks();paint();mark();return}if(a==='x')S.inks.splice(i,1);else{const j=i+(a==='up'?-1:1);[S.inks[i],S.inks[j]]=[S.inks[j],S.inks[i]]}drawInks();update(true)};
-  L.append(li)});$('add').disabled=S.inks.length>=10}
+  L.append(li)});$('add').disabled=S.inks.length>=10;
+  const M=(S.maybe||[]).filter(c=>S.inks.length<10&&S.inks.every(k=>E.dE(E.lab(...k.rgb),E.lab(...c))>=14)),P=$('maybe').lastChild;$('maybe').hidden=!M.length;P.textContent='';
+  for(const c of M){const b=document.createElement('button');b.style.background=hex(c);b.title='Add '+E.nameOf(c);b.setAttribute('aria-label',b.title);b.onclick=()=>{S.inks.push(dress(c));drawInks();$('pick').focus();update(true)};P.append(b)}}
 function tabs(){const T=$('tabs');T.textContent='';const add=(k,t,c)=>{const b=document.createElement('button');b.role='tab';b.setAttribute('aria-selected',S.tab===k);if(c){const i=document.createElement('i');i.style.background=c;b.append(i)}b.append(t);b.onclick=()=>go(k);T.append(b)};
   add('orig','Original');add('print','Finished print');S.plates.forEach((p,n)=>add(key(p),`${n+1}. ${p.kind==='base'?'Underbase':p.name}`,hex(p.rgb)));$('stage').classList.toggle('film',S.tab!=='print'&&S.tab!=='orig');$('export').textContent=S.plates.length?`Save ${S.plates.length} film${S.plates.length>1?'s':''}`:'Save films';$('export').disabled=!S.plates.length}
 
